@@ -1,0 +1,835 @@
+<!doctype html>
+<!-- 码桌 · 德州扑克现金局记账 — 可交互原型（演示数据，不联网） -->
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>码桌 · 可交互原型</title>
+<script id="auto-designer-preview-contract" type="application/json">
+{
+  "artifactRole": "interactive-homepage",
+  "authoringViewport": { "width": 390, "height": 844 },
+  "deviceAdaptation": { "enabled": true, "strategy": "responsive", "supportedDevices": ["desktop", "tablet", "mobile"] },
+  "breakpoints": { "mobileMax": 767, "tabletMin": 768, "tabletMax": 1023, "desktopMin": 1024 },
+  "defaultDevice": "canvas"
+}
+</script>
+<style>
+:root {
+  --bg:      #101412;
+  --surface: #1a201c;
+  --surface2:#232b26;
+  --fg:      #ecf0ea;
+  --muted:   #8b948b;
+  --border:  rgba(255,255,255,0.09);
+  --accent:  #4caf6e;
+  --accent-ink:#0c130e;
+  --accent-soft: rgba(76,175,110,0.14);
+  --win:   #58c98d;
+  --loss:  #e56a6f;
+  --warn:  #e0a34e;
+
+  --font-display: 'Iowan Old Style','Palatino Linotype','Charter',Georgia,'Songti SC','STSong','SimSun',serif;
+  --font-body: -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+  --font-mono: ui-monospace,'SF Mono',Menlo,'Cascadia Mono',Consolas,monospace;
+
+  --fs-h1: 26px; --fs-h2: 20px; --fs-h3: 16px; --fs-body: 15px; --fs-meta: 12px;
+  --radius-card: 18px;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+html,body{ margin:0; padding:0; width:100%; height:100%; }
+body{
+  background:
+    radial-gradient(60% 80% at 50% 0%, color-mix(in oklch, var(--accent) 6%, var(--bg)) 0%, var(--bg) 60%);
+  color:var(--fg);
+  font-family:var(--font-body);
+  font-size:var(--fs-body);
+  line-height:1.4;
+  -webkit-font-smoothing:antialiased;
+  display:grid; place-items:center;
+  overflow:hidden;
+}
+
+.stage{ display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; }
+.caption{ display:none; font-family:var(--font-mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); }
+.caption strong{ color:var(--fg); font-weight:500; }
+
+.screen{
+  position:relative;
+  width:min(390px,100vw); height:min(844px,100vh);
+  background:var(--bg); border-radius:44px; overflow:hidden;
+  display:flex; flex-direction:column;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 28px 60px -12px rgba(0,0,0,0.35), 0 8px 20px -8px rgba(0,0,0,0.2);
+}
+html[data-auto-designer-preview-device="mobile"] .screen{ width:min(390px,100vw); height:min(844px,100vh); border-radius:44px; }
+html[data-auto-designer-preview-device="tablet"] .screen{ width:min(834px,100vw); height:min(1112px,100vh); border-radius:32px; }
+html[data-auto-designer-preview-device="desktop"] .screen{ width:100vw; height:100vh; border-radius:0; box-shadow:none; }
+
+.statusbar{
+  flex:0 0 54px; padding:14px 26px 0;
+  display:flex; align-items:flex-start; justify-content:space-between;
+  font-size:15px; font-weight:600; color:var(--fg); letter-spacing:-0.01em;
+}
+.statusbar .right{ display:inline-flex; align-items:center; gap:6px; }
+.statusbar svg{ width:17px; height:11px; fill:var(--fg); }
+.statusbar .battery{ width:25px; }
+
+.content{
+  flex:1 1 auto; overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling:touch; padding:8px 0 28px;
+}
+.content::-webkit-scrollbar{ display:none; }
+
+.home-indicator{ flex:0 0 28px; position:relative; }
+.home-indicator::after{
+  content:''; position:absolute; left:50%; bottom:8px; transform:translateX(-50%);
+  width:134px; height:5px; background:var(--fg); border-radius:999px; opacity:0.85;
+}
+
+/* ── primitives ── */
+.pad{ padding-inline:20px; }
+.stack{ display:flex; flex-direction:column; gap:16px; }
+.row{ display:flex; align-items:center; gap:12px; }
+.row-between{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.grid-4{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+
+.header{ padding:8px 20px 12px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.header h1{ font-family:var(--font-display); font-size:var(--fs-h1); letter-spacing:-0.02em; line-height:1.1; margin:0; }
+.icon-btn{
+  width:36px; height:36px; border-radius:999px; background:var(--surface);
+  border:1px solid var(--border); display:grid; place-items:center; color:var(--fg); cursor:pointer;
+}
+.icon-btn svg{ width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.7; }
+
+.greeting{ font-family:var(--font-mono); font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin:0 0 4px; }
+.eyebrow{ font-family:var(--font-mono); font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin:0 0 6px; }
+.h2{ font-family:var(--font-display); font-size:var(--fs-h2); letter-spacing:-0.015em; line-height:1.2; margin:0; }
+.h3{ font-size:var(--fs-h3); font-weight:600; line-height:1.3; margin:0; }
+.meta{ font-family:var(--font-mono); font-size:var(--fs-meta); color:var(--muted); }
+.num{ font-family:var(--font-mono); font-variant-numeric:tabular-nums; }
+
+.card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card); padding:16px; }
+.card.center{ text-align:center; }
+
+.btn-primary{
+  display:flex; align-items:center; justify-content:center; width:100%; min-height:48px;
+  padding:14px 20px; background:var(--accent); color:var(--accent-ink);
+  border:0; border-radius:14px; font:inherit; font-size:15px; font-weight:600;
+  letter-spacing:0.02em; cursor:pointer; transition:transform 80ms ease;
+}
+.btn-primary:active{ transform:scale(0.98); }
+.btn-secondary{
+  display:flex; align-items:center; justify-content:center; width:100%; min-height:44px;
+  padding:12px 16px; background:transparent; color:var(--fg);
+  border:1px solid var(--border); border-radius:14px; font:inherit; font-size:14px; font-weight:500;
+  cursor:pointer; transition:transform 80ms ease;
+}
+.btn-secondary:active{ transform:scale(0.98); }
+.btn-secondary.sm{ min-height:44px; font-size:14px; }
+button:disabled{ opacity:0.45; cursor:not-allowed; transform:none; }
+
+.link-btn{ background:none; border:0; padding:8px; font:inherit; font-size:14px; color:var(--fg); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+
+.field label{ display:block; font-size:13px; font-weight:500; margin-bottom:6px; color:var(--fg); }
+.field input{
+  width:100%; min-height:44px; padding:10px 14px;
+  background:var(--surface2); border:1px solid var(--border); border-radius:12px;
+  color:var(--fg); font:inherit; font-size:15px;
+}
+.field input::placeholder{ color:var(--muted); }
+.field-err{ margin:6px 0 0; font-size:13px; color:var(--loss); }
+.divider{ display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; }
+.divider::before,.divider::after{ content:''; flex:1; height:1px; background:var(--border); }
+
+/* ── suits ── */
+.suits{ display:flex; justify-content:center; gap:10px; color:var(--muted); margin-bottom:12px; }
+.suits svg{ width:14px; height:14px; fill:currentColor; }
+.brand{ font-family:var(--font-display); font-size:44px; letter-spacing:-0.02em; line-height:1; margin:0; }
+.tagline{ color:var(--muted); font-size:13px; margin:10px 0 0; }
+
+/* ── conservation card ── */
+.cons-bar{ height:6px; background:rgba(255,255,255,0.1); border-radius:999px; overflow:hidden; margin-top:14px; }
+.cons-bar > span{ display:block; height:100%; width:100%; background:var(--accent); border-radius:999px; transform-origin:0 50%; transition:transform 240ms cubic-bezier(0.2,0,0,1); }
+.cons-nums{ font-size:17px; letter-spacing:-0.01em; white-space:nowrap; }
+.cons-status{ font-size:14px; font-weight:500; margin:0; }
+.cons-ok{ color:var(--win); } .cons-warn{ color:var(--warn); }
+
+/* ── player rows ── */
+.player-row{
+  display:grid; grid-template-columns:26px 40px 1fr auto; align-items:center; gap:12px;
+  padding:12px 0; border-top:1px solid var(--border);
+}
+.player-row:first-child{ border-top:0; }
+.player-row .rank{ color:var(--muted); font-size:13px; }
+.avatar{
+  width:40px; height:40px; border-radius:50%;
+  background:var(--surface2); border:1px solid var(--border);
+  display:grid; place-items:center; color:var(--muted);
+}
+.avatar svg{ width:15px; height:15px; fill:currentColor; }
+.player-row .body{ min-width:0; }
+.player-row .title{ font-size:15px; font-weight:500; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:6px; }
+.player-row .sub{ color:var(--muted); font-size:13px; line-height:1.3; margin-top:2px; }
+.player-row .sub .stale{ color:var(--warn); display:inline-flex; align-items:center; gap:5px; }
+.player-row .sub .stale::before{ content:''; width:6px; height:6px; border-radius:50%; background:var(--warn); }
+.player-row .right{ text-align:right; }
+.player-row .stack-num{ font-size:22px; letter-spacing:-0.02em; line-height:1.1; }
+.player-row .net{ font-size:12px; margin-top:2px; }
+.net.win{ color:var(--win); } .net.loss{ color:var(--loss); } .net.zero{ color:var(--muted); }
+.player-row.is-me{ position:relative; }
+.player-row.is-me .avatar{ border-color:var(--accent); }
+.player-row.is-me .title::after{ content:'我'; font-size:10px; padding:1px 6px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-family:var(--font-mono); }
+@keyframes rowflash{ from{ background:var(--accent-soft); } to{ background:transparent; } }
+.player-row.flash{ animation:rowflash 700ms ease-out 1; border-radius:12px; }
+
+.tagchip{ font-size:11px; letter-spacing:0.05em; padding:1px 7px; border-radius:999px; border:1px solid var(--border); color:var(--muted); font-family:var(--font-mono); white-space:nowrap; }
+.tagchip.left{ color:var(--loss); border-color:color-mix(in oklch, var(--loss) 40%, transparent); }
+
+/* ── action bar ── */
+.actionbar{
+  flex:0 0 auto; padding:10px 20px 6px;
+  border-top:1px solid var(--border);
+  background:color-mix(in oklch, var(--surface) 92%, transparent);
+  backdrop-filter:blur(20px);
+  display:flex; flex-direction:column; gap:8px;
+}
+.actionbar .duo{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+/* ── tab bar ── */
+.tabbar{
+  flex:0 0 auto; display:grid; grid-template-columns:repeat(var(--tabs,3),1fr);
+  padding:8px 16px 0; border-top:1px solid var(--border);
+  background:color-mix(in oklch, var(--surface) 92%, transparent);
+  backdrop-filter:blur(20px);
+}
+.tab{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0; color:var(--muted); font-size:12px; letter-spacing:0.02em; background:none; border:0; cursor:pointer; font-family:inherit; }
+.tab svg{ width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.7; }
+.tab.active{ color:var(--accent); }
+.tab.active svg{ stroke-width:2; }
+
+/* ── settlement ── */
+.settle-row{ display:grid; grid-template-columns:1fr auto auto auto; gap:4px 14px; align-items:baseline; padding:11px 0; border-top:1px solid var(--border); font-size:14px; }
+.settle-row:first-child{ border-top:0; }
+.settle-row .nm{ font-weight:500; }
+.settle-row .num{ font-size:14px; }
+.settle-head{ display:grid; grid-template-columns:1fr auto auto auto; gap:4px 14px; padding:2px 0 10px; font-family:var(--font-mono); font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); }
+.transfer-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 0; border-top:1px solid var(--border); font-size:14px; }
+.transfer-row:first-child{ border-top:0; }
+.transfer-row .arrow{ color:var(--muted); }
+.transfer-row .amt{ font-size:15px; }
+
+/* ── my view ── */
+.bignum{ font-size:52px; letter-spacing:-0.03em; line-height:1; margin:10px 0 8px; }
+.hist-row{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--border); font-size:14px; }
+.hist-row:first-child{ border-top:0; }
+.empty{ text-align:center; padding:26px 18px; }
+.empty .h3{ margin-bottom:6px; }
+.empty p{ color:var(--muted); font-size:13px; margin:0 0 14px; }
+
+/* ── sheets ── */
+.overlay{ position:absolute; inset:0; z-index:40; }
+.overlay[hidden]{ display:none; }
+.backdrop{ position:absolute; inset:0; background:rgba(8,10,9,0.55); opacity:0; transition:opacity 180ms ease; }
+.sheet{
+  position:absolute; left:0; right:0; bottom:0;
+  background:var(--surface); border:1px solid var(--border); border-bottom:0;
+  border-radius:22px 22px 0 0; padding:10px 20px calc(20px + 8px);
+  transform:translateY(100%); transition:transform 240ms cubic-bezier(0.2,0,0,1);
+}
+.overlay.open .backdrop{ opacity:1; }
+.overlay.open .sheet{ transform:translateY(0); }
+.sheet-grip{ width:40px; height:4px; border-radius:999px; background:rgba(255,255,255,0.18); margin:0 auto 14px; }
+.sheet .h3{ margin:0 0 4px; }
+.sheet-hint{ margin:0 0 14px; }
+.upd-num{ font-size:48px; letter-spacing:-0.03em; line-height:1; text-align:center; margin:6px 0 14px; }
+input[type="range"]{ width:100%; height:44px; -webkit-appearance:none; appearance:none; background:transparent; cursor:pointer; }
+input[type="range"]::-webkit-slider-runnable-track{ height:4px; border-radius:999px; background:rgba(255,255,255,0.14); }
+input[type="range"]::-webkit-slider-thumb{ -webkit-appearance:none; width:26px; height:26px; border-radius:50%; background:var(--accent); border:3px solid var(--accent-ink); margin-top:-11px; }
+input[type="range"]::-moz-range-track{ height:4px; border-radius:999px; background:rgba(255,255,255,0.14); }
+input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50%; background:var(--accent); border:3px solid var(--accent-ink); }
+.quick{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:6px; }
+.quick button{
+  min-height:44px; border-radius:12px; border:1px solid var(--border);
+  background:var(--surface2); color:var(--fg); font-family:var(--font-mono); font-size:14px; cursor:pointer;
+}
+.chip-amt{ min-height:44px; border-radius:12px; border:1px solid var(--border); background:var(--surface2); color:var(--fg); font-family:var(--font-mono); font-size:14px; cursor:pointer; }
+.chip-amt.sel{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+.leave-preview{ margin-top:12px; padding:12px 14px; border-radius:12px; background:var(--surface2); font-size:14px; min-height:44px; }
+
+/* ── toast ── */
+.toast{
+  position:absolute; left:50%; bottom:190px; transform:translate(-50%,6px);
+  z-index:60; max-width:320px; padding:10px 16px; border-radius:999px;
+  background:var(--surface2); border:1px solid var(--border); color:var(--fg);
+  font-size:13px; line-height:1.5; opacity:0; pointer-events:auto; transition:opacity 150ms ease, transform 150ms ease;
+}
+.toast.show{ opacity:1; transform:translate(-50%,0); }
+
+:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{ transition-duration:0.01ms !important; animation-duration:0.01ms !important; animation-iteration-count:1 !important; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="caption"><strong>码桌</strong> · 德州扑克现金局记账 · 可交互原型</div>
+
+  <div class="screen" data-od-id="screen">
+    <div class="statusbar" data-od-id="statusbar">
+      <span class="num">9:41</span>
+      <span class="right">
+        <svg viewBox="0 0 17 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="0.6"/><rect x="4" y="5" width="3" height="6" rx="0.6"/><rect x="8" y="3" width="3" height="8" rx="0.6"/><rect x="12" y="0" width="3" height="11" rx="0.6"/></svg>
+        <svg viewBox="0 0 17 11" aria-hidden="true"><path d="M8.5 1.5C5.5 1.5 2.7 2.6 0.5 4.6L2 6.1C3.8 4.5 6.1 3.6 8.5 3.6c2.4 0 4.7 0.9 6.5 2.5l1.5-1.5c-2.2-2-5-3.1-8-3.1zM3.5 7.6L5 9.1c1-0.9 2.2-1.4 3.5-1.4 1.3 0 2.5 0.5 3.5 1.4l1.5-1.5c-1.4-1.3-3.1-2-5-2-1.9 0-3.6 0.7-5 2zM6.5 10.6l2 2 2-2c-0.5-0.5-1.2-0.8-2-0.8s-1.5 0.3-2 0.8z"/></svg>
+        <svg class="battery" viewBox="0 0 25 11" aria-hidden="true"><rect x="0.5" y="0.5" width="21" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-opacity="0.45"/><rect x="22" y="3.5" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/><rect x="2" y="2" width="18" height="7" rx="1.4"/></svg>
+      </span>
+    </div>
+
+    <main class="content" data-od-id="content">
+
+      <!-- ═══ 进门 ═══ -->
+      <section class="view" id="view-entry" data-od-id="view-entry">
+        <div class="pad stack" style="padding-top:26px; gap:20px;">
+          <div style="text-align:center; padding-top:22px;">
+            <div class="suits" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2.6C8.4 7.4 5 9.6 5 13.3a3.7 3.7 0 0 0 6.3 2.6c-.1 2.1-1 3.6-2.6 5.5h6.6c-1.6-1.9-2.5-3.4-2.6-5.5a3.7 3.7 0 0 0 6.3-2.6c0-3.7-3.4-5.9-7-10.7Z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M12 20.6C7.2 15.9 3.6 12.6 3.6 8.9a4.4 4.4 0 0 1 8.4-1.8 4.4 4.4 0 0 1 8.4 1.8c0 3.7-3.6 7-8.4 11.7Z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M12 2.8 18.8 12 12 21.2 5.2 12Z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M12 3.6a3.6 3.6 0 0 1 3.5 4.4 3.6 3.6 0 1 1 2.6 6 3.6 3.6 0 0 1-4.9 3.3c.2 1.6.9 2.8 2 4.1H8.8c1.1-1.3 1.8-2.5 2-4.1a3.6 3.6 0 1 1-4.9-3.3 3.6 3.6 0 1 1 2.6-6A3.6 3.6 0 0 1 12 3.6Z"/></svg>
+            </div>
+            <h1 class="brand">码桌</h1>
+            <p class="tagline">德州扑克现金局记账 · 打牌粗记，离场精结</p>
+          </div>
+
+          <div class="card stack" style="gap:14px;" data-od-id="entry-create">
+            <div class="field">
+              <label for="nick">你的昵称</label>
+              <input id="nick" type="text" placeholder="牌桌上怎么称呼你" maxlength="12" autocomplete="off">
+              <p class="field-err" id="nick-err" role="alert" hidden>先起个昵称 — 账要记到人头上</p>
+            </div>
+            <button class="btn-primary" id="btn-create">创建牌局</button>
+          </div>
+
+          <div class="divider" role="separator" aria-label="或者">或</div>
+
+          <div class="card stack" style="gap:12px;" data-od-id="entry-join">
+            <div class="field">
+              <label for="code">房间码</label>
+              <input id="code" inputmode="numeric" placeholder="问房主要 4 位数字" maxlength="4" autocomplete="off">
+              <p class="field-err" id="code-err" role="alert" hidden></p>
+            </div>
+            <button class="btn-secondary" id="btn-join">加入牌局</button>
+          </div>
+
+          <div style="text-align:center; padding-bottom:8px;">
+            <button class="link-btn" id="btn-demo">先逛逛演示局（房间 7342）</button>
+            <p class="meta" style="margin:10px 0 0;">原型 · 演示数据 · 不联网</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ 牌桌 ═══ -->
+      <section class="view" id="view-table" hidden data-od-id="view-table">
+        <div class="header" data-od-id="table-header">
+          <div>
+            <p class="greeting" id="table-greeting">周四 · 21:06 开局 · 盲注 2/5</p>
+            <h1 id="room-title">房间 7342</h1>
+          </div>
+          <button class="icon-btn" id="btn-copy" aria-label="复制房间码">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+
+        <div class="pad" data-od-id="conservation">
+          <div class="card" id="cons-card">
+            <div class="row-between">
+              <div>
+                <p class="eyebrow" style="margin:0 0 6px;">总码守恒</p>
+                <p class="cons-status" id="cons-status">…</p>
+              </div>
+              <div style="text-align:right;">
+                <div class="num cons-nums" id="cons-nums">—</div>
+                <p class="meta" id="cons-delta" style="margin:2px 0 0;">—</p>
+              </div>
+            </div>
+            <div class="cons-bar"><span id="cons-fill" style="width:0%"></span></div>
+          </div>
+        </div>
+
+        <div class="pad" style="margin-top:8px;" data-od-id="leaderboard">
+          <p class="eyebrow">牌桌排行 · 按报码</p>
+          <div id="player-list"></div>
+        </div>
+      </section>
+
+      <!-- ═══ 结算 ═══ -->
+      <section class="view" id="view-settle" hidden data-od-id="view-settle">
+        <div class="header" data-od-id="settle-header">
+          <div>
+            <p class="greeting" id="settle-greeting">房间 7342 · 实时估算</p>
+            <h1>散场怎么转</h1>
+          </div>
+        </div>
+        <div class="pad stack" data-od-id="settle-body">
+          <div class="card" id="settle-check"></div>
+          <div>
+            <p class="eyebrow">转账清单 · 按当前报码估</p>
+            <div class="card" style="padding:6px 16px;" id="transfer-list"></div>
+          </div>
+          <div>
+            <p class="eyebrow">各人明细（码 = 元）</p>
+            <div class="card" style="padding:6px 16px;" id="settle-rows"></div>
+          </div>
+          <p class="meta">没离场的人按报码估算（≈）；都数完实码后，差额自动归零。</p>
+        </div>
+      </section>
+
+      <!-- ═══ 我的 ═══ -->
+      <section class="view" id="view-me" hidden data-od-id="view-me">
+        <div class="header" data-od-id="me-header">
+          <div>
+            <p class="greeting">我的账 · 房间 <span id="me-room">7342</span></p>
+            <h1 id="me-name">—</h1>
+          </div>
+        </div>
+        <div class="pad stack" data-od-id="me-body">
+          <div class="card center">
+            <p class="eyebrow" style="margin:0;">当前报码</p>
+            <div class="num bignum" id="me-stack">—</div>
+            <p class="meta" id="me-delta">—</p>
+          </div>
+          <div class="grid-2">
+            <div class="card"><div class="num" style="font-size:22px;" id="me-buyin">—</div><div class="meta" style="margin-top:2px;">买入（码=元）</div></div>
+            <div class="card"><div class="num" style="font-size:22px;" id="me-count">—</div><div class="meta" style="margin-top:2px;">报码次数</div></div>
+          </div>
+          <div>
+            <p class="eyebrow">报码历史</p>
+            <div id="me-history"></div>
+          </div>
+          <button class="btn-secondary" id="btn-update-me">现在报个码</button>
+        </div>
+      </section>
+
+    </main>
+
+    <div class="actionbar" id="actionbar" hidden data-od-id="actionbar">
+      <div class="duo">
+        <button class="btn-secondary sm" id="btn-rebuy">加买</button>
+        <button class="btn-secondary sm" id="btn-leave">离场结算</button>
+      </div>
+      <button class="btn-primary" id="btn-update">更新我的码数</button>
+    </div>
+
+    <nav class="tabbar" id="tabbar" style="--tabs:3;" hidden data-od-id="tabbar">
+      <button class="tab active" id="tab-table">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/></svg>
+        牌桌
+      </button>
+      <button class="tab" id="tab-settle">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        结算
+      </button>
+      <button class="tab" id="tab-me">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
+        我的
+      </button>
+    </nav>
+
+    <div class="overlay" id="overlay" hidden>
+      <div class="backdrop" id="backdrop"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" data-od-id="sheet">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <h2 class="h3" id="sheet-title">—</h2>
+        <p class="meta sheet-hint" id="sheet-hint">—</p>
+        <div id="sheet-body"></div>
+        <div class="row" style="gap:10px; margin-top:16px;">
+          <button class="btn-secondary sm" id="sheet-cancel" style="flex:0 0 30%; width:auto;">先不记</button>
+          <button class="btn-primary" id="sheet-ok" style="flex:1; width:auto;">—</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <div class="home-indicator" aria-hidden="true"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ═══════════ 码桌 · 交互逻辑（本地演示状态，无网络请求） ═══════════ */
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('zh-Hans-CN');
+const SUIT = {
+  spade:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6C8.4 7.4 5 9.6 5 13.3a3.7 3.7 0 0 0 6.3 2.6c-.1 2.1-1 3.6-2.6 5.5h6.6c-1.6-1.9-2.5-3.4-2.6-5.5a3.7 3.7 0 0 0 6.3-2.6c0-3.7-3.4-5.9-7-10.7Z"/></svg>',
+  heart:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6C7.2 15.9 3.6 12.6 3.6 8.9a4.4 4.4 0 0 1 8.4-1.8 4.4 4.4 0 0 1 8.4 1.8c0 3.7-3.6 7-8.4 11.7Z"/></svg>',
+  diamond:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 18.8 12 12 21.2 5.2 12Z"/></svg>',
+  club:   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6a3.6 3.6 0 0 1 3.5 4.4 3.6 3.6 0 1 1 2.6 6 3.6 3.6 0 0 1-4.9 3.3c.2 1.6.9 2.8 2 4.1H8.8c1.1-1.3 1.8-2.5 2-4.1a3.6 3.6 0 1 1-4.9-3.3 3.6 3.6 0 1 1 2.6-6A3.6 3.6 0 0 1 12 3.6Z"/></svg>'
+};
+const SUIT_CYCLE = ['spade','heart','diamond','club'];
+
+let S = null; // 会话状态
+
+function mkPlayer(o){
+  return Object.assign({
+    id:0, name:'', suit:'spade', buyin:0, stack:0, final:null,
+    updated:'—', updMin:0, left:false, history:[]
+  }, o);
+}
+function demoState(nick){
+  const me = nick || '阿哲';
+  return {
+    room:{ code:'7342', rate:1, greeting:'周四 · 21:06 开局 · 盲注 2/5' },
+    meId:1, seq:5, handNote:'第 23 手',
+    players:[
+      mkPlayer({id:1, name:me, suit:'heart', buyin:800, stack:850, updated:'1 分钟前', updMin:1,
+        history:[{t:'21:06', txt:'买入 800 码'},{t:'21:34', txt:'报 760 码'},{t:'22:02', txt:'报 850 码'}]}),
+      mkPlayer({id:2, name:'阿豪', suit:'spade', buyin:500, stack:1250, updated:'刚刚', updMin:0}),
+      mkPlayer({id:3, name:'大飞', suit:'diamond', buyin:700, stack:330, updated:'2 分钟前', updMin:2}),
+      mkPlayer({id:4, name:'老王', suit:'club', buyin:1000, stack:420, updated:'12 分钟没报', updMin:12, rebuy:500})
+    ]
+  };
+}
+const me = () => S.players.find(p => p.id === S.meId);
+const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+
+/* ── 视图切换 ── */
+const VIEWS = ['entry','table','settle','me'];
+let currentView = 'entry';
+function switchView(v){
+  currentView = v;
+  VIEWS.forEach(x => { $('view-' + x).hidden = (x !== v); });
+  const inRoom = v !== 'entry';
+  $('tabbar').hidden = !inRoom;
+  $('actionbar').hidden = !(v === 'table');
+  ['tab-table','tab-settle','tab-me'].forEach(id => $(id).classList.remove('active'));
+  if (v === 'table') $('tab-table').classList.add('active');
+  if (v === 'settle') $('tab-settle').classList.add('active');
+  if (v === 'me') $('tab-me').classList.add('active');
+  if (v === 'settle') renderSettle();
+  if (v === 'me') renderMe();
+  if (v === 'table') renderTable();
+}
+
+/* ── 渲染：牌桌 ── */
+function netOf(p){ return (p.final !== null ? p.final : p.stack) - p.buyin; }
+function renderTable(){
+  $('room-title').textContent = '房间 ' + S.room.code;
+  $('table-greeting').textContent = S.room.greeting;
+  renderCons(); renderPlayers();
+}
+function renderCons(){
+  const sumStack = S.players.reduce((s,p) => s + (p.final !== null ? p.final : p.stack), 0);
+  const sumBuyin = S.players.reduce((s,p) => s + p.buyin, 0);
+  const gap = sumStack - sumBuyin;
+  $('cons-nums').textContent = fmt(sumStack) + ' / ' + fmt(sumBuyin);
+  const st = $('cons-status'), dl = $('cons-delta'), fill = $('cons-fill');
+  const balanced = gap === 0;
+  st.textContent = balanced ? '账是平的' :
+    (gap < 0 ? '少了 ' + fmt(-gap) + ' 码 · 有人没报' : '多了 ' + fmt(gap) + ' 码 · 有人报岔了');
+  st.className = 'cons-status ' + (balanced ? 'cons-ok' : 'cons-warn');
+  dl.textContent = balanced ? '报码合计 / 买入合计' : '差 ' + fmt(Math.abs(gap)) + ' 码';
+  dl.className = 'meta ' + (balanced ? 'cons-ok' : 'cons-warn');
+  const ratio = sumBuyin > 0 ? Math.min(sumStack / sumBuyin, 1) : 0;
+  fill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+  fill.style.background = balanced ? 'var(--win)' : 'var(--warn)';
+}
+function renderPlayers(flashMe){
+  const act = S.players.filter(p => !p.left).sort((a,b) => b.stack - a.stack);
+  const out = S.players.filter(p => p.left);
+  const rows = act.concat(out).map((p,i) => {
+    const net = netOf(p);
+    const ncls = net > 0 ? 'win' : (net < 0 ? 'loss' : 'zero');
+    const nsign = net > 0 ? '+' : '';
+    const carry = p.final !== null ? '实码' : '报码';
+    const stale = !p.left && p.updMin >= 10;
+    const subParts = [];
+    subParts.push('买入 ' + fmt(p.buyin) + (p.rebuy ? ' · 含加买 ' + fmt(p.rebuy) : ''));
+    if (p.left) subParts.push('已按实码离场');
+    else if (stale) subParts.push('<span class="stale">' + p.updated + '</span>');
+    else subParts.push(carry + ' · ' + p.updated);
+    return '<div class="player-row' + (p.id === S.meId ? ' is-me' : '') +
+      (flashMe && p.id === S.meId ? ' flash' : '') + '">' +
+      '<span class="rank num">' + (p.left ? '—' : (i + 1)) + '</span>' +
+      '<span class="avatar">' + SUIT[p.suit] + '</span>' +
+      '<div class="body"><div class="title">' + esc(p.name) +
+      (p.rebuy ? '<span class="tagchip">加买</span>' : '') +
+      (p.left ? '<span class="tagchip left">离场</span>' : '') +
+      '</div><div class="sub">' + subParts.join(' · ') + '</div></div>' +
+      '<div class="right"><div class="num stack-num">' + fmt(p.final !== null ? p.final : p.stack) + '</div>' +
+      '<div class="net ' + ncls + ' num">' + nsign + fmt(net) + '</div></div></div>';
+  }).join('');
+  $('player-list').innerHTML = rows;
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ── 渲染：结算 ── */
+function transfers(){
+  const cred = S.players.map(p => ({name:p.name, net:netOf(p)}))
+    .filter(r => r.net > 0).sort((a,b) => b.net - a.net).map(r => ({name:r.name, need:r.net}));
+  const debt = S.players.map(p => ({name:p.name, net:netOf(p)}))
+    .filter(r => r.net < 0).map(r => ({name:r.name, amt:-r.net}));
+  const out = [];
+  for (const c of cred){
+    for (const d of debt){
+      if (d.amt <= 0 || c.need <= 0) continue;
+      const pay = Math.min(c.need, d.amt);
+      out.push({from:d.name, to:c.name, amt:pay});
+      c.need -= pay; d.amt -= pay;
+    }
+  }
+  return { out, unalloc: debt.reduce((s,d) => s + d.amt, 0) };
+}
+function renderSettle(){
+  const sumStack = S.players.reduce((s,p) => s + (p.final !== null ? p.final : p.stack), 0);
+  const sumBuyin = S.players.reduce((s,p) => s + p.buyin, 0);
+  const gap = sumStack - sumBuyin;
+  $('settle-greeting').textContent = '房间 ' + S.room.code + ' · 实时估算';
+  $('settle-check').innerHTML =
+    '<div class="row-between"><span class="h3">带走合计 vs 买入合计</span>' +
+    '<span class="num" style="font-size:18px;">' + fmt(sumStack) + ' / ' + fmt(sumBuyin) + '</span></div>' +
+    '<p class="meta" style="margin:6px 0 0;">' + (gap === 0
+      ? '总账是平的，按下面清单转就行。'
+      : '还差 ' + fmt(Math.abs(gap)) + ' 码没对上 — 未离场的人报码是估的，别急着转大额。') + '</p>';
+  const t = transfers();
+  $('transfer-list').innerHTML = (t.out.length ? t.out.map(x =>
+    '<div class="transfer-row"><span>' + esc(x.from) + ' <span class="arrow">→</span> ' + esc(x.to) + '</span>' +
+    '<span class="amt num">' + fmt(x.amt) + ' 元</span></div>').join('')
+    : '<div class="transfer-row"><span>暂无转账 — 账是平的</span></div>') +
+    (t.unalloc > 0 ? '<div class="transfer-row"><span class="meta">差额 ' + fmt(t.unalloc) + ' 元无人认领</span><span class="meta">实结后归零</span></div>' : '');
+  const head = '<div class="settle-head"><span>玩家</span><span>买入</span><span>带走</span><span>盈亏</span></div>';
+  const rows = S.players.map(p => {
+    const carry = p.final !== null ? p.final : p.stack;
+    const net = netOf(p);
+    const ncls = net > 0 ? 'win' : (net < 0 ? 'loss' : 'zero');
+    return '<div class="settle-row"><span class="nm">' + esc(p.name) + '</span>' +
+      '<span class="num">' + fmt(p.buyin) + '</span>' +
+      '<span class="num">' + (p.final !== null ? '' : '≈') + fmt(carry) + '</span>' +
+      '<span class="num ' + ncls + '">' + (net > 0 ? '+' : '') + fmt(net) + '</span></div>';
+  }).join('');
+  $('settle-rows').innerHTML = head + rows;
+}
+
+/* ── 渲染：我的 ── */
+function renderMe(){
+  const p = me();
+  if (!p) return;
+  $('me-room').textContent = S.room.code;
+  $('me-name').textContent = p.name;
+  $('me-stack').textContent = fmt(p.final !== null ? p.final : p.stack);
+  const net = netOf(p);
+  $('me-delta').textContent = (p.final !== null ? '实码已定 · ' : '') +
+    (net > 0 ? '较买入 +'+fmt(net) : (net < 0 ? '较买入 −'+fmt(-net) : '与买入持平')) +
+    ' · ' + (p.left ? '已离场' : p.updated + '更新');
+  $('me-buyin').textContent = fmt(p.buyin);
+  $('me-count').textContent = String(p.history.filter(h => h.txt.indexOf('买入') < 0).length);
+  const hist = p.history.slice().reverse();
+  if (!hist.length){
+    $('me-history').innerHTML =
+      '<div class="card empty"><p class="h3">还没报过码</p><p>买入记上以后，第一手打完顺手报个大概。</p>' +
+      '<button class="btn-primary" id="me-empty-cta" style="min-height:44px;">记一笔买入</button></div>';
+    $('me-empty-cta').addEventListener('click', () => openSheet('buyin'));
+  } else {
+    $('me-history').innerHTML = '<div class="card" style="padding:6px 16px;">' +
+      hist.map(h => '<div class="hist-row"><span>' + h.t + ' · ' + h.txt + '</span></div>').join('') + '</div>';
+  }
+}
+
+/* ── 底部弹层 ── */
+let sheetKind = null, lastFocus = null, sheetConfirm = null;
+function openSheet(kind){
+  sheetKind = kind; lastFocus = document.activeElement;
+  clearTimeout(toastTimer); hideToast(); // 弹层打开时，未完成的 toast 让位
+  const body = $('sheet-body');
+  const me_ = me();
+  if (kind === 'update'){
+    $('sheet-title').textContent = '这手打完，大概还剩多少？';
+    $('sheet-hint').textContent = '不用精确，差几十码无所谓 — 离场时才数实码定输赢。';
+    body.innerHTML =
+      '<div class="num upd-num" id="upd-val">' + fmt(me_.stack) + '</div>' +
+      '<input type="range" id="upd-range" min="0" max="2000" step="50" value="' + me_.stack + '" aria-label="我的大概码数">' +
+      '<div class="quick">' +
+      '<button type="button" data-d="-100">−100</button><button type="button" data-d="-50">−50</button>' +
+      '<button type="button" data-d="50">+50</button><button type="button" data-d="100">+100</button></div>';
+    const upd = v => { $('upd-val').textContent = fmt(v); $('sheet-ok').textContent = '记上 ' + fmt(v) + ' 码'; };
+    $('upd-range').addEventListener('input', e => upd(+e.target.value));
+    body.querySelectorAll('.quick button').forEach(b => b.addEventListener('click', () => {
+      const r = $('upd-range'); r.value = Math.max(0, Math.min(2000, +r.value + +b.dataset.d)); upd(+r.value);
+    }));
+    upd(me_.stack);
+    sheetConfirm = () => {
+      const v = +$('upd-range').value;
+      me_.stack = v; me_.updated = '刚刚'; me_.updMin = 0; me_.history.push({t:nowHM(), txt:'报 ' + fmt(v) + ' 码'});
+      renderTable();
+      toast('已记 ' + fmt(v) + ' 码 · ' + nowHM());
+      if (currentView === 'me') renderMe();
+    };
+  } else if (kind === 'buyin' || kind === 'rebuy'){
+    const isBuy = kind === 'buyin';
+    $('sheet-title').textContent = isBuy ? '买入多少码？' : '加买多少码？';
+    $('sheet-hint').textContent = isBuy ? '1 元 = 1 码，钱交给财务，码上桌。' : '加买 = 再交钱换码，买入总额会累加。';
+    body.innerHTML =
+      '<div class="grid-4" id="amt-chips">' +
+      [100,200,500,1000].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
+      '<div class="field" style="margin-top:12px;"><label for="amt-custom">或自定金额</label>' +
+      '<input id="amt-custom" inputmode="numeric" placeholder="自定义码数" maxlength="6"></div>';
+    let amt = 0;
+    const sel = a => { amt = a;
+      body.querySelectorAll('.chip-amt').forEach(x => x.classList.toggle('sel', +x.dataset.a === a));
+      $('sheet-ok').textContent = (isBuy ? '记买入 ' : '加买 ') + fmt(a) + ' 码'; };
+    body.querySelectorAll('.chip-amt').forEach(x => x.addEventListener('click', () => sel(+x.dataset.a)));
+    $('amt-custom').addEventListener('input', e => {
+      const v = parseInt(e.target.value.replace(/\D/g,''),10) || 0;
+      body.querySelectorAll('.chip-amt').forEach(x => x.classList.remove('sel'));
+      amt = v; if (v > 0) $('sheet-ok').textContent = (isBuy ? '记买入 ' : '加买 ') + fmt(v) + ' 码';
+    });
+    sel(isBuy ? 500 : 200);
+    sheetConfirm = () => {
+      if (amt <= 0){ toast('先选或填一个码数'); return false; }
+      me_.buyin += amt; me_.stack += amt;
+      me_.history.push({t:nowHM(), txt:(isBuy ? '买入 ' : '加买 ') + fmt(amt) + ' 码'});
+      if (isBuy){ me_.updated = '刚刚'; me_.updMin = 0; }
+      renderTable();
+      toast((isBuy ? '买入 ' : '加买 ') + fmt(amt) + ' 码 · ' + nowHM());
+      if (currentView === 'me') renderMe();
+    };
+  } else if (kind === 'leave'){
+    $('sheet-title').textContent = '离场结算 · 数实码';
+    $('sheet-hint').textContent = '数一遍手里实码，这个数定输赢；报码从此作废。';
+    body.innerHTML =
+      '<div class="field"><label for="leave-input">手里的实码</label>' +
+      '<input id="leave-input" inputmode="numeric" placeholder="例如 1230" maxlength="6"></div>' +
+      '<div class="leave-preview meta" id="leave-preview">填入实码后这里显示应收 / 应付。</div>';
+    $('leave-input').addEventListener('input', e => {
+      const v = parseInt(e.target.value.replace(/\D/g,''),10);
+      const pv = $('leave-preview');
+      if (isNaN(v)){ pv.textContent = '填入实码后这里显示应收 / 应付。'; return; }
+      const net = v - me_.buyin;
+      pv.textContent = net >= 0 ? '带 ' + fmt(v) + ' 码离场 · 应收 ' + fmt(net) + ' 元'
+                               : '带 ' + fmt(v) + ' 码离场 · 应付 ' + fmt(-net) + ' 元';
+      pv.className = 'leave-preview ' + (net >= 0 ? 'cons-ok' : '') ;
+      if (net < 0){ pv.classList.add('cons-warn'); pv.classList.remove('cons-ok'); }
+      else { pv.classList.add('cons-ok'); pv.classList.remove('cons-warn'); }
+    });
+    $('sheet-ok').textContent = '实码离场';
+    sheetConfirm = () => {
+      const v = parseInt($('leave-input').value.replace(/\D/g,''),10);
+      if (isNaN(v)){ toast('先填手里的实码'); return false; }
+      me_.final = v; me_.left = true;
+      me_.history.push({t:nowHM(), txt:'实码 ' + fmt(v) + ' 离场'});
+      renderTable();
+      const net = v - me_.buyin;
+      toast('已按实码离场 · ' + (net >= 0 ? '应收 ' : '应付 ') + fmt(Math.abs(net)) + ' 元');
+      if (currentView === 'me') renderMe();
+    };
+  }
+  $('sheet-ok').textContent = $('sheet-ok').textContent || '记上';
+  const ov = $('overlay');
+  ov.hidden = false;
+  requestAnimationFrame(() => ov.classList.add('open'));
+  const first = body.querySelector('input, button');
+  if (first) first.focus();
+}
+function closeSheet(){
+  const ov = $('overlay');
+  ov.classList.remove('open');
+  setTimeout(() => { ov.hidden = true; }, 200);
+  sheetKind = null; sheetConfirm = null;
+  if (lastFocus) lastFocus.focus();
+}
+$('backdrop').addEventListener('click', closeSheet);
+$('sheet-cancel').addEventListener('click', closeSheet);
+$('sheet-ok').addEventListener('click', () => { if (sheetConfirm && sheetConfirm() === false) return; closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('overlay').hidden) closeSheet(); });
+
+/* ── toast ── */
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast');
+  t.hidden = false; t.textContent = msg;
+  requestAnimationFrame(() => t.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 2600);
+}
+function hideToast(){ const t = $('toast'); t.classList.remove('show'); setTimeout(() => { t.hidden = true; }, 160); }
+$('toast').addEventListener('mouseenter', () => clearTimeout(toastTimer));
+$('toast').addEventListener('mouseleave', () => { toastTimer = setTimeout(hideToast, 1200); });
+
+/* ── 进门流程 ── */
+function requireNick(){
+  const v = $('nick').value.trim();
+  const err = $('nick-err');
+  if (!v){ err.hidden = false; $('nick').focus(); return null; }
+  err.hidden = true; return v;
+}
+function enterRoom(state, greeting){
+  S = state;
+  S.room.greeting = greeting || S.room.greeting;
+  $('settle-greeting').textContent = '房间 ' + S.room.code + ' · 实时估算';
+  switchView('table');
+}
+$('btn-create').addEventListener('click', () => {
+  const nick = requireNick(); if (!nick) return;
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const suit = SUIT_CYCLE[0];
+  enterRoom({
+    room:{ code, rate:1, greeting:'今晚 · 刚开局 · 盲注 2/5' },
+    meId:1, seq:2,
+    players:[ mkPlayer({id:1, name:nick, suit, buyin:0, stack:0, updated:'—', updMin:0}) ]
+  });
+  $('settle-greeting').textContent = '房间 ' + code + ' · 实时估算';
+  openSheet('buyin');
+});
+$('btn-join').addEventListener('click', () => {
+  const nick = requireNick(); if (!nick) return;
+  const code = $('code').value.trim();
+  const err = $('code-err');
+  if (code === '7342'){
+    err.hidden = true;
+    const st = demoState(nick);
+    st.meId = 1; st.players[0].name = nick;
+    st.players[0].history = []; st.players[0].buyin = 0; st.players[0].stack = 0;
+    st.players[0].updated = '—'; st.players[0].updMin = 0;
+    enterRoom(st);
+    openSheet('buyin');
+  } else {
+    err.textContent = '房间 ' + (code || '····') + ' 没人开 — 跟房主核对一下 4 位码';
+    err.hidden = false;
+  }
+});
+$('code').addEventListener('input', () => { $('code-err').hidden = true; });
+$('btn-demo').addEventListener('click', () => { enterRoom(demoState('阿哲')); toast('演示局 · 数据是编的，随便点'); });
+
+/* ── 牌桌操作 ── */
+$('btn-update').addEventListener('click', () => guardMe('update'));
+$('btn-update-me').addEventListener('click', () => guardMe('update'));
+$('btn-rebuy').addEventListener('click', () => guardMe('rebuy'));
+$('btn-leave').addEventListener('click', () => guardMe('leave'));
+function guardMe(kind){
+  const p = me();
+  if (!p) return;
+  if (p.left){ toast('你已离场，账锁定 — 散场后看结算'); return; }
+  openSheet(kind);
+}
+$('btn-copy').addEventListener('click', () => {
+  const code = S.room.code;
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(() => toast('房间码 ' + code + ' 已复制'),
+      () => toast('复制失败 — 手动记一下 ' + code));
+  } else toast('房间码 ' + code);
+});
+
+/* ── tab ── */
+$('tab-table').addEventListener('click', () => switchView('table'));
+$('tab-settle').addEventListener('click', () => switchView('settle'));
+$('tab-me').addEventListener('click', () => switchView('me'));
+
+/* 初始 */
+switchView('entry');
+</script>
+</body>
+</html>
