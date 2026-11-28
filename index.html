@@ -163,11 +163,47 @@ button:disabled{ opacity:0.45; cursor:not-allowed; transform:none; }
 .table-oval{
   position:relative; height:290px;
   background:
-    radial-gradient(90% 120% at 50% 40%, #1d3d28 0%, var(--felt) 70%);
-  border:2px solid #2c4a37;
+    radial-gradient(85% 110% at 50% 38%, #22583a 0%, #183c27 55%, #122b1c 100%);
+  border:2px solid #0e2015;
   border-radius:150px;
-  box-shadow: inset 0 0 40px rgba(0,0,0,0.35);
+  box-shadow:
+    inset 0 0 0 6px rgba(255,255,255,0.04),
+    inset 0 0 0 7px rgba(200,164,96,0.28),
+    inset 0 14px 50px rgba(0,0,0,0.45),
+    0 10px 30px -10px rgba(0,0,0,0.5);
 }
+/* ── 扑克牌 ── */
+.pcard{
+  position:relative; width:30px; height:42px; border-radius:6px;
+  background:linear-gradient(160deg, #faf8f2 0%, #ece9df 100%);
+  border:1px solid rgba(0,0,0,0.25);
+  box-shadow:0 2px 6px rgba(0,0,0,0.35);
+  display:inline-flex; align-items:flex-end; justify-content:center;
+  font-family:var(--font-mono); font-weight:700; font-size:15px; line-height:1;
+  color:#1c2230; padding-bottom:5px;
+}
+.pcard.red{ color:#d34f5b; }
+.pcard .st{ position:absolute; top:3px; left:4px; width:9px; height:9px; }
+.pcard.big{ width:44px; height:62px; font-size:20px; border-radius:8px; }
+.pcard.big .st{ width:13px; height:13px; top:5px; left:6px; }
+.pcard.back{
+  background:repeating-linear-gradient(45deg, #274363 0 4px, #1d3552 4px 8px);
+  border-color:#14213a; color:transparent;
+}
+.pcard.back::after{ content:''; }
+/* ── 模式卡 ── */
+.mode-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card); padding:16px; }
+.mode-card .m-tag{ font-family:var(--font-mono); font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin:0 0 4px; }
+.mode-card .m-title{ font-family:var(--font-display); font-size:19px; letter-spacing:-0.01em; margin:0 0 4px; }
+.mode-card .m-desc{ color:var(--muted); font-size:13px; line-height:1.5; margin:0 0 12px; }
+.seat.winner .avatar{ border-color:var(--win); box-shadow:0 0 0 3px rgba(88,201,141,0.3), 0 0 24px rgba(88,201,141,0.35); }
+.hole-mini{ display:flex; gap:4px; justify-content:center; margin-top:3px; }
+.hole-mini .pcard{ width:16px; height:23px; font-size:9px; padding-bottom:2px; }
+.hole-mini .pcard .st{ width:6px; height:6px; top:2px; left:2px; }
+.res-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--border); font-size:13px; }
+.res-row:first-child{ border-top:0; }
+.res-row .hn{ font-weight:600; }
+.res-row .win-tag{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.05em; color:var(--win); border:1px solid color-mix(in oklch, var(--win) 45%, transparent); border-radius:999px; padding:1px 8px; }
 .seat{ position:absolute; transform:translate(-50%,-50%); width:118px; text-align:center; }
 .seat .avatar{
   width:42px; height:42px; border-radius:50%; margin:0 auto;
@@ -366,13 +402,27 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
             <p class="tagline">牌在你们手里，账在每人手机上 — 房间同屏记每一注</p>
           </div>
 
-          <div class="card stack" style="gap:14px;" data-od-id="entry-create">
+          <div class="card" style="padding:14px 16px;" data-od-id="entry-nick">
             <div class="field">
               <label for="nick">你的昵称</label>
               <input id="nick" type="text" placeholder="牌桌上怎么称呼你" maxlength="12" autocomplete="off">
               <p class="field-err" id="nick-err" role="alert" hidden>先起个昵称 — 账要记到人头上</p>
             </div>
-            <button class="btn-primary" id="btn-create">创建牌桌（我是房主）</button>
+          </div>
+
+          <div class="stack" style="gap:12px;" data-od-id="entry-modes">
+            <div class="mode-card" data-od-id="mode-score">
+              <p class="m-tag">计分模式</p>
+              <h2 class="m-title">牌在现实里发</h2>
+              <p class="m-desc">真实扑克 + 真实筹码，手机只做牌桌：逐街记注、底池同步、摊牌时房主点赢家。</p>
+              <button class="btn-secondary" id="btn-create-score">计分模式 · 创建牌桌</button>
+            </div>
+            <div class="mode-card" data-od-id="mode-online">
+              <p class="m-tag">在线模式</p>
+              <h2 class="m-title">电子荷官发牌</h2>
+              <p class="m-desc">系统洗牌发牌，你的底牌只有你看得见；自动比牌型、自动分池，完整德扑体验。</p>
+              <button class="btn-primary" id="btn-create-online">在线模式 · 创建牌桌</button>
+            </div>
           </div>
 
           <div class="divider" role="separator" aria-label="或者">或</div>
@@ -387,8 +437,8 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
           </div>
 
           <div style="text-align:center; padding-bottom:8px;">
-            <button class="link-btn" id="btn-demo">先逛逛演示桌（4 人正在打）</button>
-            <p class="meta" style="margin:10px 0 0;">原型 · 演示数据 · 对手为模拟 · 不联网</p>
+            <button class="link-btn" id="btn-demo">先逛逛演示桌（在线模式 · 对手为模拟）</button>
+            <p class="meta" style="margin:10px 0 0;">原型 · 演示数据 · 不联网</p>
           </div>
         </div>
       </section>
@@ -583,7 +633,7 @@ const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart
 
 function demoState(nick){
   return {
-    room:{ code:'7342', sb:2, bb:5, buyinPer:500, diffRule:'winner', demo:true },
+    room:{ code:'7342', mode:'online', sb:2, bb:5, buyinPer:500, diffRule:'winner', demo:true },
     meId:1, seq:5, handNo:0, hand:null, button:3, payments:[], feed:[],
     players:[
       mkPlayer({id:1, name:nick || '阿哲', suit:'heart', stack:500, buyin:500}),
@@ -631,8 +681,13 @@ function startHand(){
   // 首个行动者：翻牌前大盲左 1（二人局 button=小盲先行动）
   const firstActor = order.length === 2 ? buttonIdx : (buttonIdx + 3) % order.length;
   S.hand = { no:S.handNo, order, street:0, pot:0, currentBet:0, minRaise:S.room.bb, boardN:0,
-    actor:firstActor, done:false, pots:null };
-  S.players.forEach(p => { p.folded = false; p.streetBet = 0; p.totalBet = 0; p.hasActed = false; p.allIn = false; p.lastLabel = ''; });
+    actor:firstActor, done:false, pots:null, cards:[], deck:null };
+  if (S.room.mode === 'online') S.hand.deck = newDeck();
+  S.players.forEach(p => { p.folded = false; p.streetBet = 0; p.totalBet = 0; p.hasActed = false; p.allIn = false; p.lastLabel = ''; p.hole = null; p.res = null; });
+  S.lastWinners = null;
+  if (S.room.mode === 'online'){
+    order.forEach(id => { const p = playerOf(id); p.hole = [S.hand.deck.pop(), S.hand.deck.pop()]; });
+  }
   // 盲注：按钮左 1 = 小盲，左 2 = 大盲
   const sbId = order[(idxOf(S.button) + 1) % order.length];
   const bbId = order[(idxOf(S.button) + 2) % order.length];
@@ -728,6 +783,10 @@ function endStreet(){
   if (h.street >= 3){ openShowdown(); return; }
   h.street++;
   h.boardN = BOARD_N[h.street];
+  if (S.room.mode === 'online'){
+    const nDraw = h.street === 1 ? 3 : 1;
+    for (let i = 0; i < nDraw; i++) h.cards.push(h.deck.pop());
+  }
   h.currentBet = 0; h.minRaise = S.room.bb;
   S.players.forEach(p => { if (!p.folded){ p.streetBet = 0; p.hasActed = false; } });
   feed(-1, '—— ' + STREETS[h.street] + ' ——');
@@ -740,6 +799,101 @@ function endStreet(){
   }
   renderAll();
   scheduleDemo();
+}
+/* ── 电子荷官：牌堆 / 发牌 / 比牌型 ── */
+const RANK_TXT = { 11:'J', 12:'Q', 13:'K', 14:'A' };
+const rankTxt = r => RANK_TXT[r] || String(r);
+function newDeck(){
+  const d = [];
+  for (let r = 2; r <= 14; r++) for (let s = 0; s < 4; s++) d.push({ r, s });
+  for (let i = d.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+const SUIT_PATHS = [
+  'M12 2.6C8.4 7.4 5 9.6 5 13.3a3.7 3.7 0 0 0 6.3 2.6c-.1 2.1-1 3.6-2.6 5.5h6.6c-1.6-1.9-2.5-3.4-2.6-5.5a3.7 3.7 0 0 0 6.3-2.6c0-3.7-3.4-5.9-7-10.7Z',
+  'M12 20.6C7.2 15.9 3.6 12.6 3.6 8.9a4.4 4.4 0 0 1 8.4-1.8 4.4 4.4 0 0 1 8.4 1.8c0 3.7-3.6 7-8.4 11.7Z',
+  'M12 2.8 18.8 12 12 21.2 5.2 12Z',
+  'M12 3.6a3.6 3.6 0 0 1 3.5 4.4 3.6 3.6 0 1 1 2.6 6 3.6 3.6 0 0 1-4.9 3.3c.2 1.6.9 2.8 2 4.1H8.8c1.1-1.3 1.8-2.5 2-4.1a3.6 3.6 0 1 1-4.9-3.3 3.6 3.6 0 1 1 2.6-6A3.6 3.6 0 0 1 12 3.6Z'
+];
+function cardHTML(c, big, hide){
+  if (hide || !c) return '<span class="pcard back' + (big ? ' big' : '') + '"></span>';
+  const red = c.s === 1 || c.s === 2;
+  return '<span class="pcard' + (big ? ' big' : '') + (red ? ' red' : '') + '">' +
+    '<svg class="st" viewBox="0 0 24 24" style="fill:currentColor;" aria-hidden="true"><path d="' + SUIT_PATHS[c.s] + '"/></svg>' +
+    rankTxt(c.r) + '</span>';
+}
+function evalScore(cs){
+  const rs = cs.map(c => c.r).sort((a,b) => b - a);
+  const cnt = {}; rs.forEach(r => cnt[r] = (cnt[r] || 0) + 1);
+  const groups = Object.keys(cnt).map(r => ({ r:+r, c:cnt[r] })).sort((a,b) => b.c - a.c || b.r - a.r);
+  const flush = cs.every(c => c.s === cs[0].s);
+  const uniq = [...new Set(rs)];
+  let sHigh = 0;
+  if (uniq.length === 5){
+    if (uniq[0] - uniq[4] === 4) sHigh = uniq[0];
+    else if (uniq[0] === 14 && uniq[1] === 5) sHigh = 5;
+  }
+  let cat, kicks;
+  if (flush && sHigh){ cat = 8; kicks = [sHigh]; }
+  else if (groups[0].c === 4){ cat = 7; kicks = [groups[0].r, groups[1].r]; }
+  else if (groups[0].c === 3 && groups[1].c === 2){ cat = 6; kicks = [groups[0].r, groups[1].r]; }
+  else if (flush){ cat = 5; kicks = rs; }
+  else if (sHigh){ cat = 4; kicks = [sHigh]; }
+  else if (groups[0].c === 3){ cat = 3; kicks = [groups[0].r, groups[1].r, groups[2].r]; }
+  else if (groups[0].c === 2 && groups[1].c === 2){ cat = 2; kicks = [groups[0].r, groups[1].r, groups[2].r]; }
+  else if (groups[0].c === 2){ cat = 1; kicks = [groups[0].r, groups[1].r, groups[2].r, groups[3].r]; }
+  else { cat = 0; kicks = rs; }
+  let sc = cat;
+  kicks.forEach(k => { sc = sc * 15 + k; });
+  return sc;
+}
+const HAND_NAMES = ['高牌','一对','两对','三条','顺子','同花','葫芦','四条','同花顺'];
+function best5(cs){
+  let best = -1, hand = null;
+  const idx = [0,1,2,3,4,5,6];
+  for (let a = 0; a < 3; a++) for (let b = a+1; b < 4; b++) for (let c = b+1; c < 5; c++)
+  for (let d = c+1; d < 6; d++) for (let e = d+1; e < 7; e++){
+    const five = [cs[a],cs[b],cs[c],cs[d],cs[e]];
+    if (five.some(x => !x)) continue;
+    const sc = evalScore(five);
+    if (sc > best){ best = sc; hand = five; }
+  }
+  if (best < 0 && cs.length === 5){ best = evalScore(cs); hand = cs.slice(); }
+  const cat = Math.floor(best / 759375);
+  return { score: best, name: HAND_NAMES[cat] };
+}
+function dealHole(){
+  const order = S.hand.order;
+  order.forEach(id => { const p = playerOf(id); p.hole = [S.hand.deck.pop(), S.hand.deck.pop()]; });
+}
+/* ── 电子荷官：在线模式摊牌 ── */
+function showdownOnline(){
+  const h = S.hand;
+  h.done = true;
+  returnUncalled();
+  const live = S.players.filter(p => !p.folded && !p.out && !leftOf(p.id));
+  live.forEach(p => { p.res = best5(p.hole.concat(h.cards)); });
+  const pots = mergePots(buildPots());
+  let topWinners = null;
+  pots.forEach(pot => {
+    const max = Math.max(...pot.eligible.map(id => playerOf(id).res.score));
+    const winners = pot.eligible.filter(id => playerOf(id).res.score === max);
+    const share = Math.floor(pot.amt / winners.length);
+    let rest = pot.amt - share * winners.length;
+    winners.forEach(id => { const w = playerOf(id); w.stack += share + (rest > 0 ? 1 : 0); if (rest > 0) rest--; });
+    if (!topWinners) topWinners = winners;
+  });
+  S.lastWinners = topWinners;
+  if (topWinners) topWinners.forEach(id => feed(id, '赢得 ' + fmt(pots.reduce((s,x) => s + x.amt, 0)) + ' · ' + playerOf(id).res.name, true));
+  renderAll();
+  openSheet('result');
+}
+function mergePots(pots){
+  if (pots.length > 1){
+    const same = pots.every(x => x.eligible.length === pots[0].eligible.length && x.eligible.every(id => pots[0].eligible.indexOf(id) >= 0));
+    if (same) return [{ amt: pots.reduce((s,x) => s + x.amt, 0), eligible: pots[0].eligible.slice() }];
+  }
+  return pots;
 }
 function buildPots(){
   const contribs = S.players.filter(p => p.totalBet > 0).map(p => ({ id:p.id, amt:p.totalBet }));
@@ -772,7 +926,8 @@ function openShowdown(){
   const h = S.hand;
   h.done = true;
   returnUncalled();
-  awardState = { pots: buildPots(), idx: 0, sel: [] };
+  if (S.room.mode === 'online'){ showdownOnline(); return; }
+  awardState = { pots: mergePots(buildPots()), idx: 0, sel: [] };
   // 全部同资格的层合并成一个大池
   const ps = awardState.pots;
   if (ps.length > 1){
@@ -837,7 +992,8 @@ function renderTable(){
   };
   seats.innerHTML = S.players.map((p, i) => {
     const isTurn = h && !h.done && h.order[h.actor] === p.id && !p.folded && !p.allIn;
-    const cls = 'seat' + (isTurn ? ' turn' : '') + (p.folded ? ' folded' : '') + (p.id === S.meId ? ' seat-me' : '');
+    const cls = 'seat' + (isTurn ? ' turn' : '') + (p.folded ? ' folded' : '') + (p.id === S.meId ? ' seat-me' : '') +
+      ((S.lastWinners && S.lastWinners.indexOf(p.id) >= 0 && h && h.done) ? ' winner' : '');
     const pos = posOf(i);
     let pill = '';
     if (p.out || leftOf(p.id)) pill = '<span class="pill r">已结账</span>';
@@ -851,14 +1007,22 @@ function renderTable(){
       '<span class="avatar">' + btn + SUIT[p.suit] + '</span>' +
       '<div class="nm">' + esc(p.name) + '</div>' +
       '<div class="stk num">' + fmt(p.stack) + '</div>' +
+      (S.room.mode === 'online' && h && !h.done && p.hole && !p.folded && !p.out && !leftOf(p.id)
+        ? '<div class="hole-mini">' + (p.id === S.meId ? cardHTML(p.hole[0]) + cardHTML(p.hole[1]) : '<span class="pcard back"></span><span class="pcard back"></span>') + '</div>'
+        : '') +
       pill + '</div>';
   }).join('');
   // 中央
   $('street-badge').textContent = h ? (h.done ? '摊牌 · 亮牌比大小'
     : ['翻牌前 · 还没公共牌','翻牌 · 3 张公共牌','转牌 · 第 4 张公共牌','河牌 · 第 5 张公共牌'][h.street]) : '等待开局';
   $('pot-num').textContent = h ? fmt(h.pot) : '0';
-  const cards = $('board').children;
-  for (let i = 0; i < 5; i++) cards[i].className = 'bcard' + (h && i < h.boardN ? ' dealt' : '');
+  const boardEl = $('board');
+  if (S.room.mode === 'online' && h && h.cards && h.cards.length){
+    boardEl.innerHTML = Array.from({ length:5 }, (_, i) => i < h.cards.length ? cardHTML(h.cards[i]) : '<span class="bcard"></span>').join('');
+  } else {
+    boardEl.innerHTML = '<span class="bcard"></span><span class="bcard"></span><span class="bcard"></span><span class="bcard"></span><span class="bcard"></span>';
+    if (h) Array.from(boardEl.children).forEach((el, i) => { if (i < h.boardN) el.classList.add('dealt'); });
+  }
   // 流水
   $('feed-list').innerHTML = S.feed.length ? S.feed.map(f =>
     '<div class="feed-row"><span>' + (f.who ? '<span class="who">' + esc(f.who) + '</span> ' : '') +
@@ -886,6 +1050,7 @@ function renderTurnZone(){
     z.innerHTML =
       '<div class="myturn" data-od-id="myturn">' +
       '<div class="head"><span class="h3">轮到你了</span><span class="meta">底池 ' + fmt(h.pot) + ' · 要跟 ' + fmt(Math.max(lg.toCall,0)) + '</span></div>' +
+      (S.room.mode === 'online' && p.hole ? '<div class="row" style="gap:6px; justify-content:center; margin:8px 0 2px;">' + cardHTML(p.hole[0], true) + cardHTML(p.hole[1], true) + '</div>' : '') +
       '<div class="actions">' +
       '<button class="btn-secondary btn-fold" id="act-fold">弃牌</button>' +
       '<button class="btn-secondary" id="act-check">' + callSmall + '</button>' +
@@ -1043,8 +1208,9 @@ function renderMe(){
 }
 
 /* ── 弹层 ── */
-let sheetKind = null, lastFocus = null, sheetConfirm = null;
-function openSheet(kind){
+let sheetKind = null, lastFocus = null, sheetConfirm = null, setupMode = 'online';
+function openSheet(kind, mode){
+  if (kind === 'setup' && mode) setupMode = mode;
   sheetKind = kind; lastFocus = document.activeElement;
   clearTimeout(demoTimer); clearTimeout(toastTimer); hideToast();
   const body = $('sheet-body');
@@ -1079,7 +1245,7 @@ function openSheet(kind){
       const code = String(Math.floor(1000 + Math.random() * 9000));
       const nick = $('nick').value.trim();
       enterRoom({
-        room:{ code, sb, bb, buyinPer:bu, diffRule:'winner', demo:false },
+        room:{ code, mode:setupMode, sb, bb, buyinPer:bu, diffRule:'winner', demo:false },
         meId:1, seq:2, handNo:0, hand:null, button:1, payments:[], feed:[],
         players:[ mkPlayer({id:1, name:nick, suit:SUIT_CYCLE[0], stack:bu, buyin:bu}) ],
         events:[ E({ ts: nowHM(), type:'buyin', pid:1, chips:bu }) ]
@@ -1129,6 +1295,18 @@ function openSheet(kind){
       if (!st.sel.length){ toast('先点赢家'); return false; }
       confirmAward();
     };
+  } else if (kind === 'result'){
+    const live = S.players.filter(p => p.res);
+    $('sheet-title').textContent = '摊牌结果 · 系统比牌型';
+    $('sheet-hint').textContent = '电子荷官自动判定 — 赢家已收下底池。';
+    body.innerHTML = live.map(p =>
+      '<div class="res-row">' +
+      '<span style="display:flex;gap:4px;">' + cardHTML(p.hole[0]) + cardHTML(p.hole[1]) + '</span>' +
+      '<span class="hn">' + esc(p.name) + ' · ' + p.res.name + '</span>' +
+      (S.lastWinners && S.lastWinners.indexOf(p.id) >= 0 ? '<span class="win-tag">赢家</span>' : '') +
+      '</div>').join('');
+    $('sheet-ok').textContent = '开下一手';
+    sheetConfirm = () => { finishHand(); };
   } else if (kind === 'rebuy' || kind === 'buyin'){
     $('sheet-title').textContent = '再买码';
     $('sheet-hint').textContent = '再交钱换码 — 1 元 = 1 码，比如交 200 元记 200 码，直接进你筹码。';
@@ -1293,10 +1471,8 @@ $('guide-close').addEventListener('click', () => {
   $('guide-wrap').hidden = true;
   try{ localStorage.setItem('mazhuoGuide','seen'); }catch(e){}
 });
-$('btn-create').addEventListener('click', () => {
-  const nick = requireNick(); if (!nick) return;
-  openSheet('setup');
-});
+$('btn-create-score').addEventListener('click', () => { const nick = requireNick(); if (!nick) return; openSheet('setup','score'); });
+$('btn-create-online').addEventListener('click', () => { const nick = requireNick(); if (!nick) return; openSheet('setup','online'); });
 $('btn-join').addEventListener('click', () => {
   const nick = requireNick(); if (!nick) return;
   const code = $('code').value.trim();
