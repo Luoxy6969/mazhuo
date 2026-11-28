@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title></title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #111110;
+    --bg-subtle: #191918;
+    --surface: #1e1e1d;
+    --surface-raised: #252524;
+    --border: rgba(255,255,255,0.06);
+    --border-hover: rgba(255,255,255,0.12);
+    --accent: #c89b6c;
+    --accent-dim: rgba(200,155,108,0.15);
+    --text: #e8e6e3;
+    --text-secondary: rgba(232,230,227,0.6);
+    --text-tertiary: rgba(232,230,227,0.32);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.35), 0 2px 6px rgba(0,0,0,0.25);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.45), 0 4px 12px rgba(0,0,0,0.3);
+    --shadow-drag: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1.5px var(--accent);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 20px;
+    --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --font-mono: "SF Mono", "Fira Code", "JetBrains Mono", "Cascadia Code", monospace;
+    --note-bg: #2a2520;
+    --note-border: rgba(200,155,108,0.2);
+    --transition-fast: 120ms cubic-bezier(0.25, 0.1, 0.25, 1);
+    --transition-normal: 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: var(--font-sans);
+    color: var(--text);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* grain overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 512px 512px;
+    mix-blend-mode: overlay;
+  }
+
+  /* ===== canvas viewport ===== */
+  .canvas-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+  }
+  .canvas-viewport.panning { cursor: grabbing; }
+
+  .canvas-world {
+    position: absolute;
+    left: 0; top: 0;
+    width: 20000px; height: 20000px;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  /* ===== dot grid ===== */
+  .canvas-viewport {
+    --grid-color: rgba(255,255,255,0.04);
+  }
+
+  /* ===== draggable elements ===== */
+  .canvas-el {
+    position: absolute;
+    cursor: grab;
+    transition: box-shadow var(--transition-normal), transform var(--transition-fast);
+  }
+  .canvas-el:hover { z-index: 10; }
+  .canvas-el.dragging {
+    cursor: grabbing;
+    z-index: 999;
+    box-shadow: var(--shadow-drag) !important;
+    transform: scale(1.01);
+    transition: none;
+  }
+
+  /* ===== section header ===== */
+  .section-header {
+    position: absolute;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    white-space: nowrap;
+  }
+  .section-header .section-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    opacity: 0.8;
+  }
+  .section-header .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+  .section-header .section-line {
+    flex: none;
+    width: 48px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent) 0%, transparent 100%);
+    opacity: 0.3;
+  }
+
+  /* ===== title ===== */
+  .canvas-title {
+    position: absolute;
+    pointer-events: none;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+
+  /* ===== text block ===== */
+  .canvas-text {
+    position: absolute;
+    line-height: 1.7;
+    letter-spacing: 0.005em;
+    color: var(--text-secondary);
+    min-width: 200px;
+    max-width: 560px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ===== tag ===== */
+  .canvas-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+    white-space: nowrap;
+  }
+  .canvas-tag:hover {
+    border-color: var(--border-hover);
+    background: var(--surface-raised);
+  }
+  .canvas-tag .tag-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ===== context card ===== */
+  .context-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    min-width: 220px;
+    transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+  }
+  .context-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
+  }
+  .context-card .card-head {
+    padding: 16px 20px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .context-card .card-head .head-indicator {
+    width: 3px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .context-card .card-head h3 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+  .context-card .card-content {
+    padding: 0 20px 20px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+  .context-card .card-content ul {
+    list-style: none;
+    padding: 0;
+  }
+  .context-card .card-content li {
+    padding: 4px 0;
+    padding-left: 12px;
+    position: relative;
+  }
+  .context-card .card-content li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 11px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+  }
+
+  /* ===== design system card ===== */
+  .ds-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+  }
+  .ds-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
+  }
+  .ds-card .ds-head {
+    padding: 16px 20px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+  .ds-card .ds-body {
+    padding: 0 20px 20px;
+  }
+
+  /* color type */
+  .ds-card .color-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 8px;
+  }
+  .ds-card .color-chip {
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    position: relative;
+    transition: transform var(--transition-fast);
+  }
+  .ds-card .color-chip:hover { transform: scale(1.08); }
+  .ds-card .color-chip .chip-label {
+    position: absolute;
+    bottom: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+  }
+
+  /* typography type */
+  .ds-card .type-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ds-card .type-row {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .ds-card .type-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-tertiary);
+    min-width: 36px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .ds-card .type-sample {
+    color: var(--text);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ===== color swatch (standalone) ===== */
+  .color-swatch-group {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 20px;
+  }
+  .swatch-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .swatch-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,0.08);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+  .swatch-circle:hover {
+    transform: scale(1.1);
+    box-shadow: var(--shadow-md);
+  }
+  .swatch-name {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+  .swatch-hex {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-tertiary);
+    text-align: center;
+  }
+
+  /* ===== type sample (standalone) ===== */
+  .type-sample-group {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 400px;
+  }
+  .type-sample-row {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+  }
+  .type-sample-meta {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-tertiary);
+    min-width: 48px;
+    flex-shrink: 0;
+    letter-spacing: 0.04em;
+  }
+  .type-sample-text {
+    color: var(--text);
+    line-height: 1.25;
+  }
+
+  /* ===== note (sticky) ===== */
+  .canvas-note {
+    background: var(--note-bg);
+    border: 1px solid var(--note-border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    min-width: 200px;
+    max-width: 300px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--transition-normal), transform var(--transition-fast);
+  }
+  .canvas-note:hover {
+    box-shadow: var(--shadow-md);
+  }
+  .canvas-note .note-tag {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 1;
+    margin-bottom: 8px;
+  }
+  .canvas-note .note-body {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  /* ===== design page ===== */
+  .design-page {
+    background: #fff;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    transition: box-shadow var(--transition-normal);
+  }
+  .design-page:hover {
+    box-shadow: 0 16px 56px rgba(0,0,0,0.5), 0 6px 16px rgba(0,0,0,0.35);
+  }
+  .design-page .page-content {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .page-label {
+    position: absolute;
+    bottom: -32px;
+    left: 0;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .page-label .label-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    opacity: 0.6;
+  }
+
+  /* ===== diagram ===== */
+  .canvas-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .canvas-diagram .diagram-content {
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+  }
+
+  /* ===== zoom controls ===== */
+  .zoom-controls {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    z-index: 100;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+  .zoom-btn {
+    width: 36px; height: 36px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background var(--transition-fast), color var(--transition-fast);
+  }
+  .zoom-btn:hover {
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+  }
+  .zoom-btn:active {
+    background: rgba(255,255,255,0.03);
+  }
+  .zoom-label {
+    min-width: 50px; height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  /* ===== coord indicator ===== */
+  .coord-indicator {
+    position: fixed;
+    bottom: 28px; left: 24px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    z-index: 100;
+    padding: 4px 10px;
+    background: rgba(17,17,16,0.85);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  /* ===== keyboard hint ===== */
+  .kbd-hint {
+    position: fixed;
+    top: 20px; right: 24px;
+    z-index: 100;
+    font-size: 10px;
+    color: var(--text-tertiary);
+    display: flex;
+    gap: 12px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .canvas-viewport:hover ~ .kbd-hint { opacity: 1; }
+  .kbd-hint kbd {
+    font-family: var(--font-mono);
+    padding: 2px 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 10px;
+  }
+  /* ═══ 码桌覆盖：画布元数据与页面稿小字提到可读下限 ═══ */
+  .ds-card .ds-head { font-size: 12px; color: var(--text-secondary); }
+  .swatch-name { font-size: 12px; color: var(--text-secondary); }
+  .swatch-hex { font-size: 12px; color: var(--text-secondary); }
+  .type-sample-meta { font-size: 12px; min-width: 64px; color: var(--text-secondary); }
+  .page-label { font-size: 12px; color: var(--text-secondary); }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="canvas-viewport" id="viewport">
+  <div class="canvas-world" id="world"></div>
+</div>
+
+<div class="zoom-controls">
+  <button class="zoom-btn" id="zoomOut" aria-label="">&#8722;</button>
+  <div class="zoom-label" id="zoomLabel">100%</div>
+  <button class="zoom-btn" id="zoomIn" aria-label="">+</button>
+  <button class="zoom-btn" id="zoomReset" title="" aria-label="">&#8962;</button>
+</div>
+
+<div class="coord-indicator" id="coordIndicator">0, 0</div>
+
+<div class="kbd-hint" id="kbdHint"></div>
+
+<script>
+(() => {
+  // ═══════════════════════════════════════════════════════════
+  // LOCALIZE: instantiating agent MUST translate every value in
+  // UI_STRINGS to the user's conversation language. Machine fields
+  // (id/class/data-*) remain English.
+  // ═══════════════════════════════════════════════════════════
+  const UI_STRINGS = {
+    docTitle: '码桌 · 德州扑克现金局记账 · 无限画布',
+    zoom: { zoomIn: '放大', zoomOut: '缩小', reset: '重置视图' },
+    kbdHints: [['滚轮', '平移'], ['Ctrl / ⌘ + 滚轮', '缩放'], ['Ctrl / ⌘ + Z', '撤销']],
+  };
+
+  // Chrome strings live in UI_STRINGS too — applied here so the static HTML
+  // above carries no visible copy at all (machine-checkable invariant).
+  document.title = UI_STRINGS.docTitle;
+  document.getElementById('zoomIn').setAttribute('aria-label', UI_STRINGS.zoom.zoomIn);
+  document.getElementById('zoomOut').setAttribute('aria-label', UI_STRINGS.zoom.zoomOut);
+  document.getElementById('zoomReset').setAttribute('aria-label', UI_STRINGS.zoom.reset);
+  document.getElementById('kbdHint').innerHTML = UI_STRINGS.kbdHints
+    .map(([keys, action]) => `<span><kbd>${keys}</kbd> ${action}</span>`)
+    .join('');
+
+  const viewport = document.getElementById('viewport');
+  const world = document.getElementById('world');
+  const zoomLabel = document.getElementById('zoomLabel');
+  const coordIndicator = document.getElementById('coordIndicator');
+
+  /* ===== canvas state ===== */
+  let panX = 0, panY = 0, zoom = 1;
+  const MIN_ZOOM = 0.05, MAX_ZOOM = 8;
+
+  function updateTransform() {
+    world.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
+    zoomLabel.textContent = Math.round(zoom * 100) + '%';
+    updateGrid();
+  }
+
+  /* ===== dot grid ===== */
+  function updateGrid() {
+    const g = 40 * zoom;
+    const ox = panX % g, oy = panY % g;
+    viewport.style.backgroundImage = `radial-gradient(circle, var(--grid-color) 0.8px, transparent 0.8px)`;
+    viewport.style.backgroundSize = `${g}px ${g}px`;
+    viewport.style.backgroundPosition = `${ox}px ${oy}px`;
+  }
+
+  /* ===== panning ===== */
+  let isPanning = false, panSX, panSY;
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.target === viewport || e.target === world) {
+      isPanning = true;
+      panSX = e.clientX - panX;
+      panSY = e.clientY - panY;
+      viewport.classList.add('panning');
+      viewport.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+  });
+  viewport.addEventListener('pointermove', (e) => {
+    if (!isPanning) return;
+    panX = e.clientX - panSX;
+    panY = e.clientY - panSY;
+    updateTransform();
+  });
+  viewport.addEventListener('pointerup', () => {
+    isPanning = false;
+    viewport.classList.remove('panning');
+  });
+
+  /* ===== wheel: trackpad scroll = pan, pinch/ctrl+scroll = zoom ===== */
+  viewport.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+
+    if (e.ctrlKey || e.metaKey) {
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const wx = (mx - panX) / zoom, wy = (my - panY) / zoom;
+      const factor = e.deltaY > 0 ? 0.95 : 1.05;
+      zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+      panX = mx - wx * zoom;
+      panY = my - wy * zoom;
+    } else {
+      const hasX = Math.abs(e.deltaX) > 0.5;
+      if (hasX || Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.3) {
+        panX -= e.deltaX;
+        panY -= e.deltaY;
+      } else {
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const wx = (mx - panX) / zoom, wy = (my - panY) / zoom;
+        const factor = e.deltaY > 0 ? 0.95 : 1.05;
+        zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+        panX = mx - wx * zoom;
+        panY = my - wy * zoom;
+      }
+    }
+    updateTransform();
+  }, { passive: false });
+
+  /* ===== zoom buttons ===== */
+  function zoomAt(factor) {
+    const r = viewport.getBoundingClientRect();
+    const cx = r.width / 2, cy = r.height / 2;
+    const wx = (cx - panX) / zoom, wy = (cy - panY) / zoom;
+    zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+    panX = cx - wx * zoom;
+    panY = cy - wy * zoom;
+    updateTransform();
+  }
+  document.getElementById('zoomIn').onclick = () => zoomAt(1.25);
+  document.getElementById('zoomOut').onclick = () => zoomAt(0.8);
+  document.getElementById('zoomReset').onclick = () => { zoom = 1; panX = 0; panY = 0; updateTransform(); };
+  document.getElementById('zoomReset').title = UI_STRINGS.zoom.reset;
+
+  /* ===== coord indicator ===== */
+  viewport.addEventListener('pointermove', (e) => {
+    if (isPanning) return;
+    const r = viewport.getBoundingClientRect();
+    coordIndicator.textContent = `${Math.round((e.clientX - r.left - panX) / zoom)}, ${Math.round((e.clientY - r.top - panY) / zoom)}`;
+  });
+
+  /* ===== touch gestures ===== */
+  let lastPinchDist = null, lastPinchCenter = null;
+
+  viewport.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      const t0 = e.touches[0], t1 = e.touches[1];
+      lastPinchDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      lastPinchCenter = { x: (t0.clientX + t1.clientX) / 2, y: (t0.clientY + t1.clientY) / 2 };
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  viewport.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 2) return;
+    e.preventDefault();
+    const t0 = e.touches[0], t1 = e.touches[1];
+    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    const center = { x: (t0.clientX + t1.clientX) / 2, y: (t0.clientY + t1.clientY) / 2 };
+    if (lastPinchDist > 0) {
+      const r = viewport.getBoundingClientRect();
+      const mx = center.x - r.left, my = center.y - r.top;
+      const wx = (mx - panX) / zoom, wy = (my - panY) / zoom;
+      zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * Math.pow(dist / lastPinchDist, 0.6)));
+      panX = mx - wx * zoom;
+      panY = my - wy * zoom;
+    }
+    if (lastPinchCenter) {
+      panX += center.x - lastPinchCenter.x;
+      panY += center.y - lastPinchCenter.y;
+    }
+    lastPinchDist = dist;
+    lastPinchCenter = center;
+    updateTransform();
+  }, { passive: false });
+
+  viewport.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) { lastPinchDist = null; lastPinchCenter = null; }
+  });
+
+  /* ===== undo ===== */
+  const undoStack = [];
+  function saveUndo() {
+    const s = [];
+    world.querySelectorAll('.canvas-el').forEach(el => {
+      s.push({ id: el.id, left: el.style.left, top: el.style.top });
+    });
+    undoStack.push({ panX, panY, zoom, assets: s });
+    if (undoStack.length > 60) undoStack.shift();
+  }
+  function undo() {
+    if (!undoStack.length) return;
+    const st = undoStack.pop();
+    panX = st.panX; panY = st.panY; zoom = st.zoom;
+    st.assets.forEach(a => {
+      const el = document.getElementById(a.id);
+      if (el) { el.style.left = a.left; el.style.top = a.top; }
+    });
+    updateTransform();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+  });
+
+  /* ===== draggable ===== */
+  function makeDraggable(el) {
+    let dragging = false, sx, sy, ox, oy;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || (e.target instanceof Element && e.target.closest('button, a, input, textarea, select, [contenteditable]'))) return;
+      dragging = true;
+      el.classList.add('dragging');
+      saveUndo();
+      sx = e.clientX; sy = e.clientY;
+      ox = parseFloat(el.style.left); oy = parseFloat(el.style.top);
+      el.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      el.style.left = (ox + (e.clientX - sx) / zoom) + 'px';
+      el.style.top = (oy + (e.clientY - sy) / zoom) + 'px';
+    });
+    el.addEventListener('pointerup', () => {
+      if (dragging) { dragging = false; el.classList.remove('dragging'); }
+    });
+  }
+
+  /* ===== unique id ===== */
+  let _id = 0;
+  function uid(prefix) { return (prefix || 'el') + '-' + (++_id); }
+
+  /* ===== API: addSection ===== */
+  function addSection(rowY, label) {
+    const parts = label.split(' ');
+    const num = parts[0] || '';
+    const rest = parts.slice(1).join(' ');
+    const el = document.createElement('div');
+    el.className = 'section-header';
+    el.style.left = '60px';
+    el.style.top = rowY + 'px';
+    el.innerHTML = `<span class="section-line"></span><span class="section-num">${num}</span><span class="section-label">${rest}</span>`;
+    world.appendChild(el);
+    return rowY;
+  }
+
+  /* ===== API: addTitle ===== */
+  function addTitle(x, y, text, options = {}) {
+    const el = document.createElement('div');
+    el.className = 'canvas-title';
+    el.id = uid('title');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.fontSize = (options.fontSize || 48) + 'px';
+    if (options.fontWeight) el.style.fontWeight = options.fontWeight;
+    if (options.color) el.style.color = options.color;
+    if (options.maxWidth) el.style.maxWidth = options.maxWidth + 'px';
+    el.textContent = text;
+    world.appendChild(el);
+    return el;
+  }
+
+  /* ===== API: addText ===== */
+  function addText(x, y, text, options = {}) {
+    const el = document.createElement('div');
+    el.className = 'canvas-text canvas-el';
+    el.id = uid('text');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.fontSize = (options.fontSize || 14) + 'px';
+    if (options.color) el.style.color = options.color;
+    if (options.maxWidth) el.style.maxWidth = options.maxWidth + 'px';
+    el.textContent = text;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addTag ===== */
+  function addTag(x, y, label, options = {}) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('tag');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    const dotColor = options.color || 'var(--accent)';
+    el.innerHTML = `<div class="canvas-tag"><span class="tag-dot" style="background:${dotColor}"></span>${label}</div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addContextCard ===== */
+  function addContextCard(x, y, w, h, title, content) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('ctx');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.width = w + 'px';
+    if (h) el.style.height = h + 'px';
+    el.innerHTML = `<div class="context-card" style="width:100%;${h ? 'height:100%' : ''}">
+      <div class="card-head"><div class="head-indicator"></div><h3>${title}</h3></div>
+      <div class="card-content">${content}</div>
+    </div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addDesignSystemCard ===== */
+  function addDesignSystemCard(x, y, w, h, type, data) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('ds');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.width = w + 'px';
+    if (h) el.style.height = h + 'px';
+
+    let body = '';
+    if (type === 'color' && Array.isArray(data.colors)) {
+      body = `<div class="color-grid">${data.colors.map(c =>
+        `<div class="color-chip" style="background:${c.hex}"><span class="chip-label">${c.name || c.hex}</span></div>`
+      ).join('')}</div>`;
+    } else if (type === 'typography' && Array.isArray(data.samples)) {
+      body = `<div class="type-stack">${data.samples.map(s =>
+        `<div class="type-row"><span class="type-label">${s.label}</span><span class="type-sample" style="font-size:${s.size}px;font-weight:${s.weight || 400}">${s.text || 'Aa'}</span></div>`
+      ).join('')}</div>`;
+    } else if (typeof data.html === 'string') {
+      body = data.html;
+    }
+
+    el.innerHTML = `<div class="ds-card" style="width:100%;${h ? 'height:100%' : ''}">
+      <div class="ds-head">${data.title || type}</div>
+      <div class="ds-body">${body}</div>
+    </div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addColorSwatch ===== */
+  function addColorSwatch(x, y, colors) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('swatch');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = `<div class="color-swatch-group">${colors.map(c =>
+      `<div class="swatch-item">
+        <div class="swatch-circle" style="background:${c.hex}"></div>
+        <div class="swatch-name">${c.name || ''}</div>
+        <div class="swatch-hex">${c.hex}</div>
+      </div>`
+    ).join('')}</div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addTypeSample ===== */
+  function addTypeSample(x, y, samples) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('typesample');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = `<div class="type-sample-group">${samples.map(s =>
+      `<div class="type-sample-row">
+        <span class="type-sample-meta">${s.label}<br>${s.size}px</span>
+        <span class="type-sample-text" style="font-size:${s.size}px;font-weight:${s.weight || 400};${s.font ? 'font-family:' + s.font : ''}">${s.text || 'The quick brown fox'}</span>
+      </div>`
+    ).join('')}</div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addPage ===== */
+  let _pageNum = 0;
+  function addPage(x, y, w, h, label, htmlContent) {
+    _pageNum++;
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('page');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.width = w + 'px';
+    el.style.height = (h + 40) + 'px';
+    el.innerHTML = `<div class="design-page" style="width:${w}px;height:${h}px;">
+      <div class="page-content">${htmlContent}</div>
+    </div>
+    <div class="page-label"><span class="label-num">${String(_pageNum).padStart(2,'0')}</span>${label}</div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addNote ===== */
+  function addNote(x, y, tag, text) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('note');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = `<div class="canvas-note">
+      <div class="note-tag">${tag}</div>
+      <div class="note-body">${text}</div>
+    </div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== API: addDiagram ===== */
+  function addDiagram(x, y, w, h, htmlContent) {
+    const el = document.createElement('div');
+    el.className = 'canvas-el';
+    el.id = uid('diagram');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    el.innerHTML = `<div class="canvas-diagram" style="width:100%;height:100%;">
+      <div class="diagram-content">${htmlContent}</div>
+    </div>`;
+    world.appendChild(el);
+    makeDraggable(el);
+    return el;
+  }
+
+  /* ===== Layout helpers (overlap prevention) ===== */
+  function below(el, gap) { if (gap === undefined) gap = 20; return parseFloat(el.style.top) + el.offsetHeight + gap; }
+  function rightOf(el, gap) { if (gap === undefined) gap = 20; return parseFloat(el.style.left) + el.offsetWidth + gap; }
+  function maxY(els, gap) { if (gap === undefined) gap = 20; return Math.max(...els.map(e => parseFloat(e.style.top) + e.offsetHeight)) + gap; }
+  function maxX(els, gap) { if (gap === undefined) gap = 20; return Math.max(...els.map(e => parseFloat(e.style.left) + e.offsetWidth)) + gap; }
+
+  /* ===== expose API ===== */
+  window.canvas = { addSection, addTitle, addText, addTag, addContextCard, addDesignSystemCard, addColorSwatch, addTypeSample, addPage, addNote, addDiagram, below, rightOf, maxY, maxX };
+
+  /* ═══════════════════════════════════════════════════════════
+     码桌 · 画布内容
+     Row 1 项目背景 · Row 2 设计系统 · Row 3 页面设计稿
+     ═══════════════════════════════════════════════════════════ */
+  const F_BODY = "-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif";
+  const F_DISP = "Georgia,'Times New Roman','Songti SC','SimSun',serif";
+  const F_MONO = "ui-monospace,'SF Mono',Menlo,Consolas,monospace";
+
+  const SUIT_PATH = {
+    spade:   'M12 2.6C8.4 7.4 5 9.6 5 13.3a3.7 3.7 0 0 0 6.3 2.6c-.1 2.1-1 3.6-2.6 5.5h6.6c-1.6-1.9-2.5-3.4-2.6-5.5a3.7 3.7 0 0 0 6.3-2.6c0-3.7-3.4-5.9-7-10.7Z',
+    heart:   'M12 20.6C7.2 15.9 3.6 12.6 3.6 8.9a4.4 4.4 0 0 1 8.4-1.8 4.4 4.4 0 0 1 8.4 1.8c0 3.7-3.6 7-8.4 11.7Z',
+    diamond: 'M12 2.8 18.8 12 12 21.2 5.2 12Z',
+    club:    'M12 3.6a3.6 3.6 0 0 1 3.5 4.4 3.6 3.6 0 1 1 2.6 6 3.6 3.6 0 0 1-4.9 3.3c.2 1.6.9 2.8 2 4.1H8.8c1.1-1.3 1.8-2.5 2-4.1a3.6 3.6 0 1 1-4.9-3.3 3.6 3.6 0 1 1 2.6-6A3.6 3.6 0 0 1 12 3.6Z'
+  };
+  const suitSvg = k => '<svg viewBox="0 0 24 24" style="width:1em;height:1em;fill:currentColor;display:inline-block;vertical-align:-0.12em"><path d="' + SUIT_PATH[k] + '"/></svg>';
+
+  const SHELL  = 'width:100%;height:100%;background:#101412;color:#ecf0ea;font-family:' + F_BODY + ';position:relative;overflow:hidden;';
+  const CARD   = 'background:#1a201c;border:1px solid rgba(255,255,255,0.09);border-radius:16px;';
+  const EYE    = 'font-family:' + F_MONO + ';font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8b948b;';
+  const BOX    = 'background:#232b26;border:1px solid rgba(255,255,255,0.09);border-radius:12px;';
+  const BTN_P  = 'background:#4caf6e;color:#0c130e;border-radius:13px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;';
+  const BTN_S  = 'border:1px solid rgba(255,255,255,0.09);border-radius:13px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#ecf0ea;';
+  const HAIR   = 'border-top:1px solid rgba(255,255,255,0.07);';
+
+  const IC_TABLE = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/></svg>';
+  const IC_LIST  = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
+  const IC_ME    = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>';
+
+  function tabbarHTML(active) {
+    const mk = (ic, label, i) => '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:12px;color:' + (active === i ? '#4caf6e' : '#8b948b') + ';">' + ic + '<span>' + label + '</span></div>';
+    return '<div style="position:absolute;left:0;right:0;bottom:0;display:flex;border-top:1px solid rgba(255,255,255,0.09);background:rgba(26,32,28,0.96);">' + mk(IC_TABLE, '牌桌', 0) + mk(IC_LIST, '结算', 1) + mk(IC_ME, '我的', 2) + '</div>';
+  }
+
+  function pRow(rank, suit, nameHtml, subHtml, stack, net, opts) {
+    opts = opts || {};
+    const netCls = net > 0 ? '#58c98d' : (net < 0 ? '#e56a6f' : '#8b948b');
+    const sign = net > 0 ? '+' : '';
+    const meChip = opts.me ? ' <span style="font-size:11px;letter-spacing:0.05em;padding:1px 6px;border-radius:99px;background:rgba(76,175,110,0.14);color:#4caf6e;font-family:' + F_MONO + ';vertical-align:1px;">我</span>' : '';
+    const avatarBorder = opts.me ? '1px solid #4caf6e' : '1px solid rgba(255,255,255,0.09)';
+    return '<div style="display:grid;grid-template-columns:20px 34px 1fr auto;gap:10px;align-items:center;padding:11px 0;' + HAIR + '">'
+      + '<span style="font-family:' + F_MONO + ';font-size:12px;color:#8b948b;">' + rank + '</span>'
+      + '<span style="width:34px;height:34px;border-radius:50%;background:#232b26;border:' + avatarBorder + ';display:flex;align-items:center;justify-content:center;color:#8b948b;font-size:13px;">' + suitSvg(suit) + '</span>'
+      + '<div style="min-width:0;"><div style="font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + nameHtml + meChip + '</div>'
+      + '<div style="font-size:12px;color:#8b948b;margin-top:1px;">' + subHtml + '</div></div>'
+      + '<div style="text-align:right;"><div style="font-family:' + F_MONO + ';font-variant-numeric:tabular-nums;font-size:19px;letter-spacing:-0.02em;">' + stack + '</div>'
+      + '<div style="font-family:' + F_MONO + ';font-size:12px;color:' + netCls + ';">' + sign + net + '</div></div>'
+      + '</div>';
+  }
+
+  const STALE = '<span style="color:#e0a34e;display:inline-flex;align-items:center;gap:4px;"><span style="width:5px;height:5px;border-radius:50%;background:#e0a34e;display:inline-block;"></span>12 分钟没报</span>';
+  const TAG_REBUY = '<span style="font-size:11px;letter-spacing:0.05em;padding:1px 6px;border-radius:99px;border:1px solid rgba(255,255,255,0.12);color:#8b948b;font-family:' + F_MONO + ';vertical-align:1px;">加买</span>';
+
+  function initDemo() {
+
+    /* ── Row 1: 项目背景 ─────────────────────────────── */
+    addSection(40, '01 项目背景');
+
+    const r1Title = addTitle(100, 88, '码桌 · 德州扑克现金局记账', { fontSize: 44, fontWeight: 700, maxWidth: 900 });
+    const r1Desc = addText(100, below(r1Title, 16), '朋友局每人拿自己手机记账：打牌过程每手报个大概码数，全场排行实时可见；离场数一遍实码，盈亏以实码为准。房间码邀请加入，总码守恒自动对账。', { fontSize: 15, maxWidth: 560 });
+
+    const tagsY = below(r1Desc, 18);
+    const tag1 = addTag(100, tagsY, 'H5 · 免安装');
+    const tag2 = addTag(rightOf(tag1, 10), tagsY, '房间共享 · 实时排行');
+    const tag3 = addTag(rightOf(tag2, 10), tagsY, '每手报码 · 两秒记完');
+    addTag(rightOf(tag3, 10), tagsY, '总码守恒校验');
+
+    const stepBox = t => '<div style="background:#232b26;border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:12px 18px;font-size:13px;white-space:nowrap;color:#ecf0ea;">' + t + '</div>';
+    const arrow = '<span style="color:#8b948b;font-size:14px;">→</span>';
+    const flowHTML =
+      '<div style="height:100%;display:flex;flex-direction:column;justify-content:center;gap:10px;">'
+      + '<div style="display:flex;align-items:center;gap:12px;">'
+      + stepBox('创建 / 加入房间') + arrow + stepBox('记一笔买入') + arrow + stepBox('打牌 · 每手报码') + arrow + stepBox('离场 · 数实码') + arrow + stepBox('散场 · 转账清单')
+      + '</div>'
+      + '<div style="font-family:' + F_MONO + ';font-size:12px;color:#8b948b;">盈亏 = 带走实码 − 买入码 · 默认 1 元 = 1 码 · 加买累加买入</div>'
+      + '</div>';
+    const flow = addDiagram(100, below(tag1, 30), 1080, 96, flowHTML);
+
+    const cardsY = below(flow, 36);
+    const card1 = addContextCard(100, cardsY, 300, null, '记账模型',
+      '<ul><li>盈亏 = 带走实码 − 买入码</li><li>打牌粗记，离场精结</li><li>加买 = 再买入，总额累加</li><li>汇率默认 1 元 = 1 码</li></ul>');
+    const card2 = addContextCard(rightOf(card1, 20), cardsY, 300, null, '数据模型',
+      '<ul><li>room：房间码 · 汇率 · 盲注</li><li>player：买入 · 报码 · 实码</li><li>stack_update：每手报码历史</li><li>后端：CloudBase 免费额度</li></ul>');
+    const card3 = addContextCard(rightOf(card2, 20), cardsY, 300, null, '守恒与提醒',
+      '<ul><li>Σ报码 ≈ Σ买入，差多即告警</li><li>10 分钟没报码，名字旁亮黄点</li><li>散场转账清单：贪心配对</li><li>差额无人认领时明示，不掩盖</li></ul>');
+
+    const notesY = maxY([card1, card2, card3], 28);
+    const note1 = addNote(100, notesY, '设计哲学', '游戏中粗记，离场精确。报码只影响过程展示；钱的结算永远以离场实码为准。');
+    const note2 = addNote(rightOf(note1, 20), notesY, '下一步', '接入 CloudBase 实时同步（房间码加入 + 数据推送）；界面预留小程序化余地。');
+
+    /* ── Row 2: 设计系统 ─────────────────────────────── */
+    const r2Start = maxY([card1, card2, card3, note1, note2], 80);
+    addSection(r2Start, '02 设计系统');
+    const dsY = r2Start + 60;
+
+    const sw = (hex, name) => '<div class="swatch-item"><div class="swatch-circle" style="background:' + hex + '"></div><div class="swatch-name">' + name + '</div><div class="swatch-hex">' + hex + '</div></div>';
+    const swatchesHTML = '<div class="color-swatch-group" style="flex-wrap:wrap;gap:14px;max-width:460px;">'
+      + sw('#4caf6e', '毡绿 · 强调') + sw('#101412', '背景') + sw('#1a201c', '卡面') + sw('#232b26', '高面')
+      + sw('#ecf0ea', '文字') + sw('#8b948b', '次级') + sw('#58c98d', '赢') + sw('#e56a6f', '输') + sw('#e0a34e', '警')
+      + '</div>';
+    const colorCard = addDesignSystemCard(100, dsY, 520, null, 'custom', { title: '色板 · 暗色牌桌', html: swatchesHTML });
+
+    const trow = (meta, style, text) => '<div class="type-sample-row"><span class="type-sample-meta">' + meta + '</span><span class="type-sample-text" style="' + style + '">' + text + '</span></div>';
+    const typeHTML = '<div class="type-sample-group" style="min-width:320px;">'
+      + trow('Display<br>34px', 'font-size:34px;font-weight:700;font-family:' + F_DISP + ';letter-spacing:-0.02em;', '码桌 · 房间 7342')
+      + trow('Body<br>14px', 'font-size:14px;font-family:' + F_BODY + ';', '打牌粗记，离场精结 — 报码不用精确。')
+      + trow('Mono<br>18px', 'font-size:18px;font-family:' + F_MONO + ';font-variant-numeric:tabular-nums;', '2850 / 3000')
+      + trow('Eyebrow<br>11px', 'font-size:11px;font-family:' + F_MONO + ';letter-spacing:0.08em;text-transform:uppercase;color:#8b948b;', '总码守恒 · REALTIME')
+      + '</div>';
+    const typeCard = addDesignSystemCard(rightOf(colorCard, 20), dsY, 430, null, 'custom', { title: '字体排印', html: typeHTML });
+
+    const compHTML = '<div style="display:flex;flex-direction:column;gap:12px;min-width:240px;">'
+      + '<div style="' + BTN_P + '">更新我的码数</div>'
+      + '<div style="' + BTN_S + '">加买 · 离场结算</div>'
+      + '<div style="' + BOX + ';min-height:40px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#8b948b;">这手打完，大概还剩多少？</div>'
+      + '<div style="display:flex;gap:14px;font-family:' + F_MONO + ';font-size:12px;flex-wrap:wrap;"><span style="color:#58c98d;">赢 +750</span><span style="color:#e56a6f;">输 −370</span><span style="color:#e0a34e;">警 · 12 分钟没报</span></div>'
+      + '</div>';
+    const compCard = addDesignSystemCard(rightOf(typeCard, 20), dsY, 300, null, 'custom', { title: '组件与状态', html: compHTML });
+
+    /* ── Row 3: 页面设计稿 ───────────────────────────── */
+    const r3Start = maxY([colorCard, typeCard, compCard], 80);
+    addSection(r3Start, '03 页面设计稿');
+    const pagesY = r3Start + 60;
+    const PW = 390, PH = 780, GAP = 48;
+
+    /* 页 1 · 开局 */
+    const pageEntry =
+      '<div style="' + SHELL + 'padding:30px 22px;">'
+      + '<div style="text-align:center;color:#8b948b;font-size:13px;display:flex;justify-content:center;gap:10px;margin-bottom:10px;">' + suitSvg('spade') + suitSvg('heart') + suitSvg('diamond') + suitSvg('club') + '</div>'
+      + '<div style="text-align:center;font-family:' + F_DISP + ';font-size:40px;letter-spacing:-0.02em;line-height:1;">码桌</div>'
+      + '<div style="text-align:center;font-size:12px;color:#8b948b;margin:10px 0 24px;">德州扑克现金局记账 · 打牌粗记，离场精结</div>'
+      + '<div style="' + CARD + 'padding:14px;"><div style="font-size:13px;font-weight:500;margin-bottom:6px;">你的昵称</div><div style="' + BOX + 'padding:11px 14px;font-size:14px;color:#8b948b;">牌桌上怎么称呼你</div></div>'
+      + '<div style="margin-top:14px;' + BTN_P + '">创建牌局</div>'
+      + '<div style="display:flex;align-items:center;gap:10px;color:#8b948b;font-size:12px;margin:18px 0;"><span style="flex:1;height:1px;background:rgba(255,255,255,0.09);"></span>或<span style="flex:1;height:1px;background:rgba(255,255,255,0.09);"></span></div>'
+      + '<div style="' + CARD + 'padding:14px;"><div style="font-size:13px;font-weight:500;margin-bottom:6px;">房间码</div><div style="' + BOX + 'padding:11px 14px;font-size:14px;color:#8b948b;">问房主要 4 位数字</div></div>'
+      + '<div style="margin-top:14px;' + BTN_S + '">加入牌局</div>'
+      + '<div style="text-align:center;margin-top:22px;"><span style="font-size:13px;text-decoration:underline;text-underline-offset:3px;">先逛逛演示局（房间 7342）</span></div>'
+      + '<div style="text-align:center;font-family:' + F_MONO + ';font-size:12px;color:#8b948b;margin-top:10px;">原型 · 演示数据 · 不联网</div>'
+      + '</div>';
+    const p1 = addPage(100, pagesY, PW, PH, '开局 · 进门', pageEntry);
+
+    /* 页 2 · 牌桌 */
+    const pageTable =
+      '<div style="' + SHELL + '">'
+      + '<div style="padding:18px 20px 0;"><div style="' + EYE + '">周四 · 21:06 开局 · 盲注 2/5</div>'
+      + '<div style="font-family:' + F_DISP + ';font-size:23px;letter-spacing:-0.02em;margin-top:3px;">房间 7342</div></div>'
+      + '<div style="margin:14px 20px 0;' + CARD + 'padding:14px;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:flex-start;">'
+      + '<div><div style="' + EYE + 'margin-bottom:5px;">总码守恒</div><div style="font-size:13px;font-weight:500;color:#e0a34e;">少了 150 码 — 多半有人没报</div></div>'
+      + '<div style="text-align:right;"><div style="font-family:' + F_MONO + ';font-size:18px;font-variant-numeric:tabular-nums;">2850 / 3000</div><div style="font-family:' + F_MONO + ';font-size:12px;color:#e0a34e;margin-top:1px;">差 150 码</div></div>'
+      + '</div>'
+      + '<div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.1);margin-top:12px;overflow:hidden;"><span style="display:block;height:100%;width:95%;background:#e0a34e;"></span></div>'
+      + '</div>'
+      + '<div style="padding:4px 20px;"><div style="' + EYE + 'margin:6px 0 2px;">牌桌排行 · 按报码</div>'
+      + pRow('1', 'spade', '阿豪', '买入 500 · 报码 · 刚刚', '1,250', 750)
+      + pRow('2', 'heart', '阿哲', '买入 800 · 报码 · 1 分钟前', '850', 50, { me: true })
+      + pRow('3', 'diamond', '大飞', '买入 700 · 报码 · 2 分钟前', '330', -370)
+      + pRow('4', 'club', '老王 ' + TAG_REBUY, '买入 1,000 · 含加买 500 · ' + STALE, '420', -580)
+      + '</div>'
+      + '<div style="position:absolute;left:0;right:0;bottom:52px;padding:10px 16px 8px;border-top:1px solid rgba(255,255,255,0.09);background:rgba(26,32,28,0.96);">'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">'
+      + '<div style="' + BTN_S + ';min-height:40px;font-size:13px;">加买</div>'
+      + '<div style="' + BTN_S + ';min-height:40px;font-size:13px;">离场结算</div></div>'
+      + '<div style="' + BTN_P + '">更新我的码数</div></div>'
+      + tabbarHTML(0)
+      + '</div>';
+    const p2 = addPage(rightOf(p1, GAP), pagesY, PW, PH, '牌桌 · 排行与守恒', pageTable);
+
+    /* 页 3 · 报码弹层 */
+    const pageSheet =
+      '<div style="' + SHELL + '">'
+      + '<div style="height:100%;padding:18px 20px;">'
+      + '<div style="font-family:' + F_DISP + ';font-size:23px;letter-spacing:-0.02em;">房间 7342</div>'
+      + '<div style="margin-top:14px;' + CARD + 'padding:14px;"><div style="font-family:' + F_MONO + ';font-size:16px;">2850 / 3000</div><div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.1);margin-top:10px;"><span style="display:block;height:100%;width:95%;background:#e0a34e;"></span></div></div>'
+      + '<div style="margin-top:10px;">'
+      + pRow('1', 'spade', '阿豪', '买入 500 · 刚刚', '1,250', 750)
+      + pRow('2', 'heart', '阿哲', '买入 800 · 1 分钟前', '850', 50, { me: true })
+      + '</div></div>'
+      + '<div style="position:absolute;inset:0;background:rgba(8,10,9,0.55);"></div>'
+      + '<div style="position:absolute;left:0;right:0;bottom:0;background:#1a201c;border:1px solid rgba(255,255,255,0.09);border-bottom:0;border-radius:20px 20px 0 0;padding:12px 20px 20px;">'
+      + '<div style="width:40px;height:4px;border-radius:99px;background:rgba(255,255,255,0.18);margin:0 auto 14px;"></div>'
+      + '<div style="font-size:16px;font-weight:600;">这手打完，大概还剩多少？</div>'
+      + '<div style="font-family:' + F_MONO + ';font-size:12px;color:#8b948b;margin:4px 0 10px;">不用精确，差几十码无所谓 — 离场时才数实码定输赢。</div>'
+      + '<div style="font-family:' + F_MONO + ';font-size:44px;letter-spacing:-0.03em;text-align:center;margin:4px 0 8px;">850</div>'
+      + '<div style="position:relative;height:26px;margin:0 6px 8px;">'
+      + '<div style="position:absolute;top:11px;left:0;right:0;height:4px;border-radius:99px;background:rgba(255,255,255,0.14);"></div>'
+      + '<div style="position:absolute;top:11px;left:0;width:42%;height:4px;border-radius:99px;background:#4caf6e;"></div>'
+      + '<div style="position:absolute;top:0;left:calc(42% - 12px);width:24px;height:24px;border-radius:50%;background:#4caf6e;border:3px solid #0c130e;"></div></div>'
+      + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;">'
+      + ['−100', '−50', '+50', '+100'].map(b => '<div style="' + BOX + ';min-height:40px;display:flex;align-items:center;justify-content:center;font-family:' + F_MONO + ';font-size:13px;">' + b + '</div>').join('')
+      + '</div>'
+      + '<div style="display:flex;gap:10px;margin-top:16px;">'
+      + '<div style="' + BTN_S + ';flex:0 0 30%;">先不记</div>'
+      + '<div style="' + BTN_P + ';flex:1;">记上 850 码</div></div>'
+      + '</div></div>';
+    const p3 = addPage(rightOf(p2, GAP), pagesY, PW, PH, '报码弹层 · 两秒记完', pageSheet);
+
+    /* 页 4 · 结算 */
+    const settleHead = '<div style="display:grid;grid-template-columns:1fr 52px 60px 60px;gap:8px;padding:10px 0 8px;font-family:' + F_MONO + ';font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8b948b;"><span>玩家</span><span>买入</span><span>带走</span><span>盈亏</span></div>';
+    const settleRow = (nm, buy, carry, net, cls) => '<div style="display:grid;grid-template-columns:1fr 52px 60px 60px;gap:8px;align-items:baseline;padding:10px 0;' + HAIR + 'font-size:13px;"><span style="font-weight:500;">' + nm + '</span><span style="font-family:' + F_MONO + ';">' + buy + '</span><span style="font-family:' + F_MONO + ';">' + carry + '</span><span style="font-family:' + F_MONO + ';color:' + cls + ';">' + net + '</span></div>';
+    const tRow = (l, r) => '<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 0;' + HAIR + 'font-size:13.5px;"><span>' + l + '</span><span style="font-family:' + F_MONO + ';font-size:14px;">' + r + '</span></div>';
+    const pageSettle =
+      '<div style="' + SHELL + 'padding:18px 20px 96px;">'
+      + '<div style="' + EYE + '">房间 7342 · 实时估算</div>'
+      + '<div style="font-family:' + F_DISP + ';font-size:23px;letter-spacing:-0.02em;margin-top:3px;">散场怎么转</div>'
+      + '<div style="margin-top:12px;' + CARD + 'padding:14px;"><div style="display:flex;justify-content:space-between;"><span style="font-size:14px;font-weight:600;">带走合计 vs 买入合计</span><span style="font-family:' + F_MONO + ';font-size:15px;">2850 / 3000</span></div>'
+      + '<div style="font-family:' + F_MONO + ';font-size:12px;color:#e0a34e;margin-top:6px;">差 150 码没对上 — 未离场的人报码是估的，别急着转大额。</div></div>'
+      + '<div style="' + EYE + 'margin:16px 0 6px;">转账清单 · 按当前报码估</div>'
+      + '<div style="' + CARD + 'padding:4px 14px;">'
+      + tRow('老王 <span style="color:#8b948b;">→</span> 阿豪', '580 元')
+      + tRow('大飞 <span style="color:#8b948b;">→</span> 阿豪', '170 元')
+      + tRow('大飞 <span style="color:#8b948b;">→</span> 我', '50 元')
+      + '<div style="display:flex;justify-content:space-between;padding:11px 0;' + HAIR + 'font-family:' + F_MONO + ';font-size:12px;color:#8b948b;"><span>差额 150 元无人认领</span><span>实结后归零</span></div>'
+      + '</div>'
+      + '<div style="' + EYE + 'margin:16px 0 6px;">各人明细（码 = 元）</div>'
+      + '<div style="' + CARD + 'padding:4px 14px;">'
+      + settleHead
+      + settleRow('阿豪', '500', '≈1,250', '+750', '#58c98d')
+      + settleRow('阿哲', '800', '≈850', '+50', '#58c98d')
+      + settleRow('大飞', '700', '≈330', '−370', '#e56a6f')
+      + settleRow('老王 ' + TAG_REBUY, '1,000', '≈420', '−580', '#e56a6f')
+      + '</div></div>';
+    const p4 = addPage(rightOf(p3, GAP), pagesY, PW, PH, '结算 · 转账清单', pageSettle);
+
+    /* 页 5 · 我的 */
+    const histRow = (l, r, cls) => '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;' + HAIR + 'font-size:13px;"><span>' + l + '</span><span style="font-family:' + F_MONO + ';font-size:12px;color:' + (cls || '#8b948b') + ';">' + (r || '—') + '</span></div>';
+    const pageMe =
+      '<div style="' + SHELL + 'padding:18px 20px 96px;">'
+      + '<div style="' + EYE + '">我的账 · 房间 7342</div>'
+      + '<div style="font-family:' + F_DISP + ';font-size:23px;letter-spacing:-0.02em;margin-top:3px;">阿哲</div>'
+      + '<div style="margin-top:12px;' + CARD + 'padding:18px;text-align:center;">'
+      + '<div style="' + EYE + ';margin:0 0 4px;">当前报码</div>'
+      + '<div style="font-family:' + F_MONO + ';font-size:46px;letter-spacing:-0.03em;margin:6px 0;">850</div>'
+      + '<div style="font-family:' + F_MONO + ';font-size:12px;color:#8b948b;">较买入 <span style="color:#58c98d;">+50</span> · 1 分钟前更新</div></div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">'
+      + '<div style="' + CARD + 'padding:14px;"><div style="font-family:' + F_MONO + ';font-size:20px;">800</div><div style="font-family:' + F_MONO + ';font-size:12px;color:#8b948b;margin-top:2px;">买入（码 = 元）</div></div>'
+      + '<div style="' + CARD + 'padding:14px;"><div style="font-family:' + F_MONO + ';font-size:20px;">3</div><div style="font-family:' + F_MONO + ';font-size:12px;color:#8b948b;margin-top:2px;">报码次数</div></div></div>'
+      + '<div style="' + EYE + 'margin:16px 0 6px;">报码历史</div>'
+      + '<div style="' + CARD + 'padding:4px 14px;">'
+      + histRow('22:02 · 报 850 码', '+90', '#58c98d')
+      + histRow('21:34 · 报 760 码', '−40', '#e56a6f')
+      + histRow('21:06 · 买入 800 码', '', '#8b948b')
+      + '</div>'
+      + '<div style="margin-top:14px;' + BTN_S + '">现在报个码</div>'
+      + tabbarHTML(2)
+      + '</div>';
+    const p5 = addPage(rightOf(p4, GAP), pagesY, PW, PH, '我的 · 报码历史', pageMe);
+  }
+
+  initDemo();
+
+  const r = viewport.getBoundingClientRect();
+  panX = r.width * 0.04;
+  panY = r.height * 0.04;
+  updateTransform();
+})();
+</script>
+</body>
+</html>
