@@ -1134,58 +1134,73 @@
     /* 页 2 · 牌桌 */
     const pageTable =
       '<div style="' + SHELL + '">'
-      + '<div style="padding:18px 20px 0;"><div style="' + EYE + '">周四 · 21:06 开局 · 盲注 2/5</div>'
+      + '<div style="padding:16px 20px 0;"><div style="' + EYE + '">盲注 2/5 · 第 2 手</div>'
       + '<div style="font-family:' + F_DISP + ';font-size:23px;letter-spacing:-0.02em;margin-top:3px;">房间 7342</div></div>'
-      + '<div style="margin:14px 20px 0;' + CARD + 'padding:14px;">'
-      + '<div style="display:flex;justify-content:space-between;align-items:flex-start;">'
-      + '<div><div style="' + EYE + 'margin-bottom:5px;">大家的码，对得上吗</div><div style="font-size:13px;font-weight:500;color:#e0a34e;">差 40 码 — 有人没记或记岔了</div></div>'
-      + '<div style="text-align:right;"><div style="font-family:' + F_MONO + ';font-size:18px;font-variant-numeric:tabular-nums;">2,960 / 3,000</div><div style="font-family:' + F_MONO + ';font-size:12px;color:#e0a34e;margin-top:1px;">差 40 码 · 含待确认</div></div>'
+      + '<div style="margin:12px 14px 0;position:relative;height:250px;background:radial-gradient(90% 120% at 50% 40%,#1d3d28 0%,#17301f 70%);border:2px solid #2c4a37;border-radius:120px;box-shadow:inset 0 0 40px rgba(0,0,0,0.35);">'
+      + seat(50, 12, '阿豪', 465, '跟 5', false, false, false)
+      + seat(17, 50, '大飞', 465, '弃牌', false, true, false)
+      + seat(83, 50, '老王', 420, '行动中', true, false, false)
+      + seat(50, 92, '阿哲', 573, '过牌', false, false, true)
+      + '<div style="position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);text-align:center;width:180px;">'
+      + '<span style="display:inline-block;padding:2px 10px;border-radius:99px;font-family:ui-monospace,monospace;font-size:12px;background:rgba(255,255,255,0.1);">翻牌</span>'
+      + '<div style="font-family:ui-monospace,monospace;font-size:11px;letter-spacing:0.08em;color:#8b948b;margin-top:6px;">底池（人人可见）</div>'
+      + '<div style="font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:28px;">12</div>'
+      + '<div style="display:flex;justify-content:center;gap:5px;margin-top:4px;">' + boardSlot(true) + boardSlot(true) + boardSlot(true) + boardSlot(false) + boardSlot(false) + '</div>'
+      + '</div></div>'
+      + '<div style="margin:10px 20px 0;">'
+      + '<div style="' + EYE + 'margin-bottom:2px;">全桌动作 · 每部手机同步</div>'
+      + feedRow('阿哲', '跟 5', true)
+      + feedRow('老王', '大盲 5', false)
+      + feedRow('阿哲', '小盲 2', false)
       + '</div>'
-      + '<div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.1);margin-top:12px;overflow:hidden;"><span style="display:block;height:100%;width:95%;background:#e0a34e;"></span></div>'
-      + '</div>'
-      + '<div style="padding:4px 20px;"><div style="' + EYE + 'margin:6px 0 2px;">谁在领先？（按报码估值）</div>'
-      + pRow('1', 'club', '老王 ' + TAG_REBUY, '买入 1,000 · 含加买 500 · ' + STALE, '880', -120)
-      + pRow('2', 'heart', '阿哲', '买入 800 · 报码 · 22 分钟前', '850', 50, { me: true })
-      + pRow('3', 'spade', '阿豪 ' + TAG_REBUY, '买入 500 · 先取 200 · 刚刚', '700', 400)
-      + pRow('4', 'diamond', '大飞', '买入 700 · 报码 · 14 分钟前', '330', -370)
-      + '</div>'
-      + '<div style="position:absolute;left:0;right:0;bottom:52px;padding:10px 16px 8px;border-top:1px solid rgba(255,255,255,0.09);background:rgba(26,32,28,0.96);">'
-      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">'
-      + '<div style="' + BTN_S + ';min-height:40px;font-size:13px;">加买</div>'
-      + '<div style="' + BTN_S + ';min-height:40px;font-size:13px;">离场结算</div></div>'
-      + '<div style="' + BTN_P + '">更新我的码数</div></div>'
+      + '<div style="margin:10px 20px 0;padding:12px 14px;background:rgba(76,175,110,0.14);border:1px solid #4caf6e;border-radius:18px;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="font-size:15px;font-weight:600;color:#4caf6e;">轮到你了</span><span style="font-family:ui-monospace,monospace;font-size:12px;color:#8b948b;">底池 12 · 要跟 0</span></div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;">'
+      + '<div style="border:1px solid rgba(229,106,111,0.45);color:#e56a6f;border-radius:14px;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:14px;">弃牌</div>'
+      + '<div style="border:1px solid rgba(255,255,255,0.09);border-radius:14px;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:14px;">过牌</div>'
+      + '<div style="border:1px solid rgba(255,255,255,0.09);border-radius:14px;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:14px;">加注到 10</div>'
+      + '</div></div>'
       + tabbarHTML(0)
       + '</div>';
-    const p2 = addPage(rightOf(p1, GAP), pagesY, PW, PH, '牌桌 · 排行与守恒', pageTable);
+    const p2 = addPage(rightOf(p1, GAP), pagesY, PW, PH, '牌桌 · 底池与逐街记注', pageTable);
 
-    /* 页 3 · 报码弹层 */
+
+    /* 页 3 · 加注面板 */
     const pageSheet =
       '<div style="' + SHELL + '">'
       + '<div style="height:100%;padding:18px 20px;">'
       + '<div style="font-family:' + F_DISP + ';font-size:23px;letter-spacing:-0.02em;">房间 7342</div>'
-      + '<div style="margin-top:14px;' + CARD + 'padding:14px;"><div style="font-family:' + F_MONO + ';font-size:16px;">2850 / 3000</div><div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.1);margin-top:10px;"><span style="display:block;height:100%;width:95%;background:#e0a34e;"></span></div></div>'
+      + '<div style="margin-top:12px;' + CARD + 'padding:14px;">'
+      + '<div style="font-family:ui-monospace,monospace;font-size:11px;letter-spacing:0.08em;color:#8b948b;">底池（人人可见）</div>'
+      + '<div style="font-family:ui-monospace,monospace;font-size:26px;margin-top:2px;">205</div>'
+      + '<div style="display:flex;gap:5px;margin-top:8px;">' + boardSlot(true) + boardSlot(true) + boardSlot(true) + boardSlot(true) + boardSlot(false) + '</div>'
+      + '</div>'
       + '<div style="margin-top:10px;">'
-      + pRow('1', 'club', '老王 ' + TAG_REBUY, '买入 1,000 · 12 分钟没报', '880', -120)
-      + pRow('2', 'heart', '阿哲', '买入 800 · 22 分钟前', '850', 50, { me: true })
+      + feedRow('阿豪', '加注到 65', true)
+      + feedRow('阿哲', '跟 20', false)
       + '</div></div>'
       + '<div style="position:absolute;inset:0;background:rgba(8,10,9,0.55);"></div>'
       + '<div style="position:absolute;left:0;right:0;bottom:0;background:#1a201c;border:1px solid rgba(255,255,255,0.09);border-bottom:0;border-radius:20px 20px 0 0;padding:12px 20px 20px;">'
       + '<div style="width:40px;height:4px;border-radius:99px;background:rgba(255,255,255,0.18);margin:0 auto 14px;"></div>'
-      + '<div style="font-size:16px;font-weight:600;">这手打完，大概还剩多少？</div>'
-      + '<div style="font-family:' + F_MONO + ';font-size:12px;color:#8b948b;margin:4px 0 10px;">不用精确，差几十码无所谓 — 离场时才数实码定输赢。</div>'
-      + '<div style="font-family:' + F_MONO + ';font-size:44px;letter-spacing:-0.03em;text-align:center;margin:4px 0 8px;">850</div>'
+      + '<div style="font-size:16px;font-weight:600;">加注到多少？</div>'
+      + '<div style="font-family:ui-monospace,monospace;font-size:12px;color:#8b948b;margin:4px 0 10px;">点预设或拖滑条 — 按钮上就是最终注额，点错随时改。</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+      + presetBtn('530', '最小')
+      + presetBtn('700', '半池')
+      + presetBtn('1,000', '满池')
+      + presetBtn('2,075', '全下')
+      + '</div>'
+      + '<div style="font-family:ui-monospace,monospace;font-size:32px;text-align:center;margin:10px 0 6px;">530</div>'
       + '<div style="position:relative;height:26px;margin:0 6px 8px;">'
       + '<div style="position:absolute;top:11px;left:0;right:0;height:4px;border-radius:99px;background:rgba(255,255,255,0.14);"></div>'
-      + '<div style="position:absolute;top:11px;left:0;width:42%;height:4px;border-radius:99px;background:#4caf6e;"></div>'
-      + '<div style="position:absolute;top:0;left:calc(42% - 12px);width:24px;height:24px;border-radius:50%;background:#4caf6e;border:3px solid #0c130e;"></div></div>'
-      + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;">'
-      + ['−100', '−50', '+50', '+100'].map(b => '<div style="' + BOX + ';min-height:40px;display:flex;align-items:center;justify-content:center;font-family:' + F_MONO + ';font-size:13px;">' + b + '</div>').join('')
-      + '</div>'
+      + '<div style="position:absolute;top:11px;left:0;width:25%;height:4px;border-radius:99px;background:#4caf6e;"></div>'
+      + '<div style="position:absolute;top:0;left:calc(25% - 12px);width:24px;height:24px;border-radius:50%;background:#4caf6e;border:3px solid #0c130e;"></div></div>'
       + '<div style="display:flex;gap:10px;margin-top:16px;">'
-      + '<div style="' + BTN_S + ';flex:0 0 30%;">先不记</div>'
-      + '<div style="' + BTN_P + ';flex:1;">记上 850 码</div></div>'
+      + '<div style="' + BTN_S + ';flex:0 0 30%;">先不弄</div>'
+      + '<div style="' + BTN_P + ';flex:1;">加注到 530</div></div>'
       + '</div></div>';
-    const p3 = addPage(rightOf(p2, GAP), pagesY, PW, PH, '报码弹层 · 两秒记完', pageSheet);
+    const p3 = addPage(rightOf(p2, GAP), pagesY, PW, PH, '加注面板 · 预设码数', pageSheet);
+
 
     /* 页 4 · 结算 */
     const settleHead = '<div style="display:grid;grid-template-columns:1fr 46px 46px 56px 62px;gap:6px;padding:10px 0 8px;font-family:' + F_MONO + ';font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8b948b;"><span>玩家</span><span>买入</span><span>抽走</span><span>带走</span><span>盈亏</span></div>';
