@@ -452,6 +452,9 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
           </div>
           <div class="row" style="gap:8px;">
             <button class="badge" id="btn-confirm" hidden aria-label="有待确认的记账">待确认 <span class="num" id="confirm-count">0</span></button>
+            <button class="icon-btn" id="btn-exit" aria-label="退出牌桌">
+              <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13 12H3"/></svg>
+            </button>
             <button class="icon-btn" id="btn-copy" aria-label="复制房间码">
               <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
@@ -489,7 +492,13 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
         </div>
 
         <div class="feed" data-od-id="feed">
-          <p class="eyebrow">全桌动作 · 每部手机同步</p>
+          <div class="row-between" style="margin-bottom:2px;">
+            <p class="eyebrow" style="margin:0;">全桌动作 · 每部手机同步</p>
+            <span style="display:flex; gap:2px;">
+              <button class="link-btn" id="feed-settle-link" style="padding:2px 4px; font-size:12px;">结算 »</button>
+              <button class="link-btn" id="feed-leave-link" style="padding:2px 4px; font-size:12px;">结账 »</button>
+            </span>
+          </div>
           <div class="feed-list" id="feed-list"></div>
         </div>
 
@@ -957,6 +966,7 @@ function finishHand(){
   S.hand = null;
   closeSheet();
   renderAll();
+  if (me() && me().pendingLeave){ me().pendingLeave = false; openSheet('leave'); }
 }
 function scheduleDemo(){
   clearTimeout(demoTimer);
@@ -1307,6 +1317,16 @@ function openSheet(kind, mode){
       '</div>').join('');
     $('sheet-ok').textContent = '开下一手';
     sheetConfirm = () => { finishHand(); };
+  } else if (kind === 'exit'){
+    $('sheet-title').textContent = '退出牌桌？';
+    $('sheet-hint').textContent = '回到主页。原型里账不跨页面保留 — 重新进来会是新一局。';
+    body.innerHTML = '<div class="leave-preview">当前进行到第 ' + (S.hand ? S.hand.no : S.handNo) + ' 手。想看谁欠谁多少钱，先去「结算」页；散场结账点「不玩了，结账」。</div>';
+    $('sheet-ok').textContent = '退出，回主页';
+    sheetConfirm = () => {
+      clearTimeout(demoTimer); clearTimeout(toastTimer); hideToast();
+      S = null;
+      switchView('entry');
+    };
   } else if (kind === 'rebuy' || kind === 'buyin'){
     $('sheet-title').textContent = '再买码';
     $('sheet-hint').textContent = '再交钱换码 — 1 元 = 1 码，比如交 200 元记 200 码，直接进你筹码。';
@@ -1359,7 +1379,14 @@ function openSheet(kind, mode){
       toast('取走 ' + fmt(amt) + ' 码 · 钱已给你');
     };
   } else if (kind === 'leave'){
-    if (S.hand && !S.hand.done){ toast('先弃掉这一手，再结账'); return; }
+    if (S.hand && !S.hand.done){
+      doAct(S.meId, 'fold');
+      if (S.hand && !S.hand.done){
+        me().pendingLeave = true;
+        toast('已替你弃牌 — 这一手打完自动帮你结算');
+        return;
+      }
+    }
     $('sheet-title').textContent = '不玩了，结账';
     $('sheet-hint').textContent = '手里的码就是你的最终码 — 盈亏自动进结算页。';
     body.innerHTML =
@@ -1406,14 +1433,18 @@ function openSheet(kind, mode){
 function closeSheet(){
   const ov = $('overlay');
   ov.classList.remove('open');
-  setTimeout(() => { ov.hidden = true; }, 200);
+  setTimeout(() => { if (!ov.classList.contains('open')) ov.hidden = true; }, 200); // 新弹层若已打开则不隐藏
   sheetKind = null; sheetConfirm = null;
   if (lastFocus) lastFocus.focus();
   scheduleDemo();
 }
 $('backdrop').addEventListener('click', closeSheet);
 $('sheet-cancel').addEventListener('click', closeSheet);
-$('sheet-ok').addEventListener('click', () => { if (sheetConfirm && sheetConfirm() === false) return; closeSheet(); });
+$('sheet-ok').addEventListener('click', () => {
+  const before = sheetKind;
+  if (sheetConfirm && sheetConfirm() === false) return;
+  if (sheetKind === before) closeSheet(); // 确认回调若已打开新弹层（如结账），不关
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('overlay').hidden) closeSheet(); });
 
 /* ── toast ── */
@@ -1491,6 +1522,9 @@ $('code').addEventListener('input', () => { $('code-err').hidden = true; });
 $('btn-demo').addEventListener('click', () => { enterRoom(demoState('阿哲')); toast('演示桌 · 对手是模拟的，你来阿哲的座'); });
 
 /* ── 牌桌操作 ── */
+$('btn-exit').addEventListener('click', () => openSheet('exit'));
+$('feed-settle-link').addEventListener('click', () => switchView('settle'));
+$('feed-leave-link').addEventListener('click', () => openSheet('leave'));
 $('btn-nexthand').addEventListener('click', () => { startHand(); });
 $('btn-rebuy').addEventListener('click', () => openSheet('rebuy'));
 $('btn-take').addEventListener('click', () => openSheet('take'));
