@@ -827,28 +827,18 @@ function renderTable(){
   $('room-title').textContent = '房间 ' + S.room.code;
   const h = S.hand;
   $('table-greeting').textContent = '盲注 ' + S.room.sb + '/' + S.room.bb + (h ? ' · 第 ' + h.no + ' 手' : ' · 手间休息');
-  // 座位（我固定底部）
+  // 座位：人数自适应（2–9 人），按入座顺序环坐，我固定在正下方
   const seats = $('seats');
-  seats.innerHTML = '';
-  const seatIds = seatOrder();
-  const pos = (id) => {
-    if (id === S.meId) return { left:'50%', top:'97%' };
-    const others = seatIds.filter(x => x !== S.meId);
-    const k = others.indexOf(id);
-    return [ { left:'50%', top:'7%' }, { left:'13%', top:'50%' }, { left:'87%', top:'50%' } ][k] || { left:'87%', top:'12%' };
+  const n = S.players.length;
+  const meIdx = S.players.findIndex(p => p.id === S.meId);
+  const posOf = i => {
+    const a = (90 + (i - meIdx) * 360 / n) * Math.PI / 180;
+    return { left: (50 + 41 * Math.cos(a)).toFixed(1) + '%', top: (50 + 45 * Math.sin(a)).toFixed(1) + '%' };
   };
-  seatIds.concat(S.players.filter(p => p.out || leftOf(p.id)).map(p => p.id)).forEach((id, i) => {
-    const p = playerOf(id);
-    if (!p || seats.querySelector('[data-pid="' + id + '"]')) return;
-  });
-  // 直接重建全部座位
-  seats.innerHTML = S.players.map(p => {
+  seats.innerHTML = S.players.map((p, i) => {
     const isTurn = h && !h.done && h.order[h.actor] === p.id && !p.folded && !p.allIn;
     const cls = 'seat' + (isTurn ? ' turn' : '') + (p.folded ? ' folded' : '') + (p.id === S.meId ? ' seat-me' : '');
-    const pos = p.id === S.meId ? { left:'50%', top:'97%' } :
-      (() => { const others = seatIds.filter(x => x !== S.meId); const k = others.indexOf(p.id);
-        if (k < 0) return { left:'50%', top:'35%' };
-        return [ { left:'50%', top:'7%' }, { left:'13%', top:'50%' }, { left:'87%', top:'50%' } ][k]; })();
+    const pos = posOf(i);
     let pill = '';
     if (p.out || leftOf(p.id)) pill = '<span class="pill r">已结账</span>';
     else if (p.folded && h) pill = '<span class="pill r">弃牌</span>';
@@ -864,7 +854,8 @@ function renderTable(){
       pill + '</div>';
   }).join('');
   // 中央
-  $('street-badge').textContent = h ? (h.done ? '摊牌' : STREETS[h.street]) : '等待开局';
+  $('street-badge').textContent = h ? (h.done ? '摊牌 · 亮牌比大小'
+    : ['翻牌前 · 还没公共牌','翻牌 · 3 张公共牌','转牌 · 第 4 张公共牌','河牌 · 第 5 张公共牌'][h.street]) : '等待开局';
   $('pot-num').textContent = h ? fmt(h.pot) : '0';
   const cards = $('board').children;
   for (let i = 0; i < 5; i++) cards[i].className = 'bcard' + (h && i < h.boardN ? ' dealt' : '');
@@ -1060,7 +1051,7 @@ function openSheet(kind){
   const p = me();
   if (kind === 'setup'){
     $('sheet-title').textContent = '开局设置';
-    $('sheet-hint').textContent = '定了就不改：每人按这个数进场，钱侧 1 元 = 1 码。';
+    $('sheet-hint').textContent = '定了就不改：每人按这个数进场，钱侧 1 元 = 1 码。朋友随时加入，人数不限（2–9 人都能坐）。';
     body.innerHTML =
       '<div class="field"><label>每人买多少码进场</label>' +
       '<div class="quick" id="setup-bu" style="grid-template-columns:repeat(4,1fr);">' + [100,200,500,1000].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
