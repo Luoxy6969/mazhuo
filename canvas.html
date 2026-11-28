@@ -1049,12 +1049,12 @@
     addSection(40, '01 项目背景');
 
     const r1Title = addTitle(100, 88, '码桌 · 德州扑克现金局记账', { fontSize: 44, fontWeight: 700, maxWidth: 900 });
-    const r1Desc = addText(100, below(r1Title, 16), '朋友局每人拿自己手机记账：打牌过程每手报个大概码数，全场排行实时可见；离场数一遍实码，盈亏以实码为准。房间码邀请加入，总码守恒自动对账。', { fontSize: 15, maxWidth: 560 });
+    const r1Desc = addText(100, below(r1Title, 16), '双模式：计分模式（现实发牌，手机逐街记注并同步底池）与在线模式（电子荷官发牌，自动比牌型结算）。散场按筹码差额分摊，给出最少转账方案。', { fontSize: 15, maxWidth: 560 });
 
     const tagsY = below(r1Desc, 18);
     const tag1 = addTag(100, tagsY, 'H5 · 免安装');
-    const tag2 = addTag(rightOf(tag1, 10), tagsY, '房间共享 · 实时排行');
-    const tag3 = addTag(rightOf(tag2, 10), tagsY, '每手报码 · 两秒记完');
+    const tag2 = addTag(rightOf(tag1, 10), tagsY, '房间同屏 · 实时底池');
+    const tag3 = addTag(rightOf(tag2, 10), tagsY, '在线模式 · 电子荷官');
     addTag(rightOf(tag3, 10), tagsY, '总码守恒校验');
 
     const stepBox = t => '<div style="background:#232b26;border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:12px 18px;font-size:13px;white-space:nowrap;color:#ecf0ea;">' + t + '</div>';
@@ -1062,7 +1062,7 @@
     const flowHTML =
       '<div style="height:100%;display:flex;flex-direction:column;justify-content:center;gap:10px;">'
       + '<div style="display:flex;align-items:center;gap:12px;">'
-      + stepBox('创建 / 加入房间') + arrow + stepBox('记一笔买入') + arrow + stepBox('打牌 · 每手报码') + arrow + stepBox('离场 · 数实码') + arrow + stepBox('散场 · 转账清单')
+      + stepBox('创建 / 加入房间') + arrow + stepBox('选择模式') + arrow + stepBox('逐街记注 · 底池同步') + arrow + stepBox('离场结算') + arrow + stepBox('散场 · 转账清单')
       + '</div>'
       + '<div style="font-family:' + F_MONO + ';font-size:12px;color:#8b948b;">盈亏 = 带走实码 − 买入码 · 默认 1 元 = 1 码 · 加买累加买入</div>'
       + '</div>';
