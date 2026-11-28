@@ -1138,16 +1138,16 @@
       + '<div style="font-family:' + F_DISP + ';font-size:23px;letter-spacing:-0.02em;margin-top:3px;">房间 7342</div></div>'
       + '<div style="margin:14px 20px 0;' + CARD + 'padding:14px;">'
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;">'
-      + '<div><div style="' + EYE + 'margin-bottom:5px;">总码守恒</div><div style="font-size:13px;font-weight:500;color:#e0a34e;">少了 150 码 — 多半有人没报</div></div>'
-      + '<div style="text-align:right;"><div style="font-family:' + F_MONO + ';font-size:18px;font-variant-numeric:tabular-nums;">2850 / 3000</div><div style="font-family:' + F_MONO + ';font-size:12px;color:#e0a34e;margin-top:1px;">差 150 码</div></div>'
+      + '<div><div style="' + EYE + 'margin-bottom:5px;">大家的码，对得上吗</div><div style="font-size:13px;font-weight:500;color:#e0a34e;">差 40 码 — 有人没记或记岔了</div></div>'
+      + '<div style="text-align:right;"><div style="font-family:' + F_MONO + ';font-size:18px;font-variant-numeric:tabular-nums;">2,960 / 3,000</div><div style="font-family:' + F_MONO + ';font-size:12px;color:#e0a34e;margin-top:1px;">差 40 码 · 含待确认</div></div>'
       + '</div>'
       + '<div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.1);margin-top:12px;overflow:hidden;"><span style="display:block;height:100%;width:95%;background:#e0a34e;"></span></div>'
       + '</div>'
-      + '<div style="padding:4px 20px;"><div style="' + EYE + 'margin:6px 0 2px;">牌桌排行 · 按报码</div>'
-      + pRow('1', 'spade', '阿豪', '买入 500 · 报码 · 刚刚', '1,250', 750)
-      + pRow('2', 'heart', '阿哲', '买入 800 · 报码 · 1 分钟前', '850', 50, { me: true })
-      + pRow('3', 'diamond', '大飞', '买入 700 · 报码 · 2 分钟前', '330', -370)
-      + pRow('4', 'club', '老王 ' + TAG_REBUY, '买入 1,000 · 含加买 500 · ' + STALE, '420', -580)
+      + '<div style="padding:4px 20px;"><div style="' + EYE + 'margin:6px 0 2px;">谁在领先？（按报码估值）</div>'
+      + pRow('1', 'club', '老王 ' + TAG_REBUY, '买入 1,000 · 含加买 500 · ' + STALE, '880', -120)
+      + pRow('2', 'heart', '阿哲', '买入 800 · 报码 · 22 分钟前', '850', 50, { me: true })
+      + pRow('3', 'spade', '阿豪 ' + TAG_REBUY, '买入 500 · 先取 200 · 刚刚', '700', 400)
+      + pRow('4', 'diamond', '大飞', '买入 700 · 报码 · 14 分钟前', '330', -370)
       + '</div>'
       + '<div style="position:absolute;left:0;right:0;bottom:52px;padding:10px 16px 8px;border-top:1px solid rgba(255,255,255,0.09);background:rgba(26,32,28,0.96);">'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">'
@@ -1165,8 +1165,8 @@
       + '<div style="font-family:' + F_DISP + ';font-size:23px;letter-spacing:-0.02em;">房间 7342</div>'
       + '<div style="margin-top:14px;' + CARD + 'padding:14px;"><div style="font-family:' + F_MONO + ';font-size:16px;">2850 / 3000</div><div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.1);margin-top:10px;"><span style="display:block;height:100%;width:95%;background:#e0a34e;"></span></div></div>'
       + '<div style="margin-top:10px;">'
-      + pRow('1', 'spade', '阿豪', '买入 500 · 刚刚', '1,250', 750)
-      + pRow('2', 'heart', '阿哲', '买入 800 · 1 分钟前', '850', 50, { me: true })
+      + pRow('1', 'club', '老王 ' + TAG_REBUY, '买入 1,000 · 12 分钟没报', '880', -120)
+      + pRow('2', 'heart', '阿哲', '买入 800 · 22 分钟前', '850', 50, { me: true })
       + '</div></div>'
       + '<div style="position:absolute;inset:0;background:rgba(8,10,9,0.55);"></div>'
       + '<div style="position:absolute;left:0;right:0;bottom:0;background:#1a201c;border:1px solid rgba(255,255,255,0.09);border-bottom:0;border-radius:20px 20px 0 0;padding:12px 20px 20px;">'
@@ -1202,18 +1202,18 @@
       + '<div style="font-family:' + F_MONO + ';font-size:11px;color:#8b948b;margin-top:8px;">差额按赢家盈利占比摊：亏的人不多亏。 Σ调整后 = 0，不留悬案。</div></div>'
       + '<div style="' + EYE + 'margin:16px 0 6px;">最少转账 · 点「已转」记实际转账</div>'
       + '<div style="' + CARD + 'padding:4px 14px;">'
-      + tRow('老王 <span style="color:#8b948b;">→</span> 阿豪', '620 元', true)
-      + tRow('大飞 <span style="color:#8b948b;">→</span> 阿豪', '317.89 元', false)
-      + tRow('大飞 <span style="color:#8b948b;">→</span> 阿哲', '52.11 元', false)
+      + tRow('老王 <span style="color:#8b948b;">→</span> 阿豪', '120 元', true)
+      + tRow('大飞 <span style="color:#8b948b;">→</span> 阿豪', '315.56 元', false)
+      + tRow('大飞 <span style="color:#8b948b;">→</span> 阿哲', '54.44 元', false)
       + '<div style="display:flex;justify-content:space-between;padding:11px 0;' + HAIR + 'font-family:' + F_MONO + ';font-size:12px;color:#8b948b;"><span>未结 2 笔 · 合计 370 元</span><span>已转 1 笔</span></div>'
       + '</div>'
       + '<div style="' + EYE + 'margin:16px 0 6px;">各人明细（码 = 元）</div>'
       + '<div style="' + CARD + 'padding:4px 14px;">'
       + settleHead
-      + settleRow('阿豪', '500', '200', '≈1,200', '+937.89', '#58c98d', '摊 +37.89 · 待收 317.89')
-      + settleRow('阿哲', '800', '·', '≈850', '+52.11', '#58c98d', '摊 +2.11 · 待收 52.11')
+      + settleRow('阿豪', '500', '200', '≈700', '+435.56', '#58c98d', '摊 +35.56 · 待收 315.56')
+      + settleRow('阿哲', '800', '·', '≈850', '+54.44', '#58c98d', '摊 +4.44 · 待收 54.44')
       + settleRow('大飞', '700', '·', '≈330', '−370', '#e56a6f', '应付 370')
-      + settleRow('老王 ' + TAG_REBUY, '1,000', '·', '≈380', '−620', '#e56a6f', '已清（620 已转）')
+      + settleRow('老王 ' + TAG_REBUY, '1,000', '·', '≈880', '−120', '#e56a6f', '已清（120 已转）')
       + '</div></div>';
     const p4 = addPage(rightOf(p3, GAP), pagesY, PW, PH, '结算 · 转账清单', pageSettle);
 
