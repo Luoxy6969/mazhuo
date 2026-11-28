@@ -196,6 +196,12 @@ button:disabled{ opacity:0.45; cursor:not-allowed; transform:none; }
   color:var(--warn); font-family:var(--font-mono); font-size:12px; cursor:pointer;
 }
 
+/* ── 新手引导 ── */
+.guide{ background:var(--accent-soft); border:1px solid var(--accent); border-radius:var(--radius-card); padding:14px 16px; }
+.guide .g-title{ font-size:14px; font-weight:600; }
+.guide ol{ margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.6; color:var(--fg); }
+.guide .icon-btn{ width:28px; height:28px; flex:0 0 auto; }
+
 /* ── rule chips ── */
 .rule-chips{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .rule-chip{
@@ -379,11 +385,27 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
           </div>
         </div>
 
+        <div class="pad" id="guide-wrap" hidden data-od-id="guide">
+          <div class="guide">
+            <div class="row-between" style="align-items:flex-start;">
+              <span class="g-title">第一次用？三步就会</span>
+              <button class="icon-btn" id="guide-close" aria-label="关闭引导">
+                <svg viewBox="0 0 24 24" style="width:14px;height:14px;"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <ol id="guide-steps">
+              <li>开局每人 <span class="num" id="guide-buyin">200</span> 码已记好账 — 打牌只用筹码，钱不下桌</li>
+              <li>每打完几手，点「现在有多少码」报个大概数</li>
+              <li>想走就点「不玩了，结账」，散场页告诉你谁转谁多少钱</li>
+            </ol>
+          </div>
+        </div>
+
         <div class="pad" data-od-id="conservation">
           <div class="card" id="cons-card">
             <div class="row-between">
               <div>
-                <p class="eyebrow" style="margin:0 0 6px;">总码守恒</p>
+                <p class="eyebrow" style="margin:0 0 6px;">大家的码，对得上吗</p>
                 <p class="cons-status" id="cons-status">…</p>
               </div>
               <div style="text-align:right;">
@@ -396,7 +418,7 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
         </div>
 
         <div class="pad" style="margin-top:8px;" data-od-id="leaderboard">
-          <p class="eyebrow">牌桌排行 · 按报码估值</p>
+          <p class="eyebrow">谁在领先？（按报码估值）</p>
           <div id="player-list"></div>
         </div>
       </section>
@@ -410,9 +432,9 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
           </div>
         </div>
         <div class="pad stack" data-od-id="settle-body">
-          <div class="card stack" style="gap:12px;" data-od-id="diff-rule">
+          <div class="card stack" style="gap:12px;" data-od-id="settle-rule">
             <div class="row-between">
-              <span class="h3">守恒差额怎么摊</span>
+              <span class="h3" id="rule-title">账差了一点，怎么摊</span>
               <span class="meta" id="settle-diff">—</span>
             </div>
             <div class="rule-chips" role="radiogroup" aria-label="差额分摊规则">
@@ -423,13 +445,13 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
           </div>
 
           <div>
-            <p class="eyebrow">最少转账 · 点「已转」记一笔实际转账</p>
+            <p class="eyebrow">最少几笔转完 · 转完点「已转」</p>
             <div class="card" style="padding:6px 16px;" id="transfer-list"></div>
             <p class="meta" id="transfer-summary" style="margin:8px 0 0;">—</p>
           </div>
 
           <div>
-            <p class="eyebrow">各人明细（码 = 元）</p>
+            <p class="eyebrow">每个人最后多少（码 = 元）</p>
             <div class="card" style="padding:6px 16px;" id="settle-rows"></div>
           </div>
           <p class="meta">没离场的人按最新报码估算（≈）；改任何账，这里实时重算。</p>
@@ -446,31 +468,31 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
         </div>
         <div class="pad stack" data-od-id="me-body">
           <div class="card center">
-            <p class="eyebrow" style="margin:0;">当前估值（报码 + 已抽走 − 买入）</p>
+            <p class="eyebrow" style="margin:0;">你现在值多少（估值）</p>
             <div class="num bignum" id="me-stack">—</div>
             <p class="meta" id="me-delta">—</p>
           </div>
           <div class="grid-3">
             <div class="card" style="text-align:center;"><div class="num" style="font-size:20px;" id="me-buyin">—</div><div class="meta" style="margin-top:2px;">买入</div></div>
-            <div class="card" style="text-align:center;"><div class="num" style="font-size:20px;" id="me-rathole">0</div><div class="meta" style="margin-top:2px;">已抽走</div></div>
+            <div class="card" style="text-align:center;"><div class="num" style="font-size:20px;" id="me-rathole">0</div><div class="meta" style="margin-top:2px;">已取走</div></div>
             <div class="card" style="text-align:center;"><div class="num" style="font-size:20px;" id="me-count">—</div><div class="meta" style="margin-top:2px;">记账条数</div></div>
           </div>
           <div>
             <p class="eyebrow">我的流水 · 每一条都可追溯</p>
             <div id="me-history"></div>
           </div>
-          <button class="btn-secondary" id="btn-update-me">现在报个码</button>
+          <button class="btn-secondary" id="btn-update-me">现在有多少码？</button>
         </div>
       </section>
 
     </main>
 
     <div class="actionbar" id="actionbar" hidden data-od-id="actionbar">
-      <button class="btn-primary" id="btn-update">更新我的码数</button>
+      <button class="btn-primary" id="btn-update">现在有多少码？</button>
       <div class="trio">
-        <button class="btn-secondary" id="btn-rebuy">加买</button>
-        <button class="btn-secondary" id="btn-rathole">抽码</button>
-        <button class="btn-secondary" id="btn-leave">离场</button>
+        <button class="btn-secondary" id="btn-rebuy">再买码</button>
+        <button class="btn-secondary" id="btn-rathole">先取一部分</button>
+        <button class="btn-secondary" id="btn-leave">不玩了，结账</button>
       </div>
     </div>
 
@@ -539,7 +561,7 @@ function E(o){ return Object.assign({ ts:'', ago:0, type:'', pid:0, chips:0, con
 function demoState(nick){
   const me = nick || '阿哲';
   return {
-    room:{ code:'7342', chipValue:1, diffRule:'winner', greeting:'周四 · 21:06 开局 · 盲注 2/5' },
+    room:{ code:'7342', chipValue:1, diffRule:'winner', buyinPer:200, blind:'2/5', greeting:'周四 · 21:06 开局 · 盲注 2/5' },
     meId:1, seq:5, payments:[],
     players:[
       mkPlayer({id:1, name:me, suit:'heart'}),
@@ -558,16 +580,16 @@ function demoState(nick){
       E({ts:'21:52', ago:32, type:'rathole',    pid:2, chips:200,  confirmedBy:'阿哲'}),
       E({ts:'22:02', ago:22, type:'checkpoint', pid:1, chips:850,  confirmedBy:'自查'}),
       E({ts:'22:10', ago:14, type:'checkpoint', pid:3, chips:330,  confirmedBy:'阿哲'}),
-      E({ts:'22:16', ago:12, type:'checkpoint', pid:4, chips:380,  confirmedBy:'阿豪'}),
       E({ts:'22:16', ago:12, type:'rebuy',      pid:4, chips:500,  confirmedBy:null}),
-      E({ts:'22:18', ago:2,  type:'checkpoint', pid:2, chips:1200, confirmedBy:'阿哲'})
+      E({ts:'22:16', ago:12, type:'checkpoint', pid:4, chips:880,  confirmedBy:'阿豪'}),
+      E({ts:'22:18', ago:2,  type:'checkpoint', pid:2, chips:700,  confirmedBy:'阿哲'})
     ]
   };
 }
 
 /* ── 派生：余额全部来自事件 ── */
 const playerOf = id => S.players.find(p => p.id === id);
-const me = () => playerOf(S.meId);
+const me = () => S ? playerOf(S.meId) : null;
 const eventsOf = (pid, type) => S.events.filter(e => e.pid === pid && (!type || e.type === type));
 const pendingEvents = () => S.events.filter(e => !e.confirmedBy);
 const buyinOf = pid => eventsOf(pid,'buyin').concat(eventsOf(pid,'rebuy')).reduce((s,e) => s + e.chips, 0);
@@ -575,6 +597,18 @@ const ratholeOf = pid => eventsOf(pid,'rathole').reduce((s,e) => s + e.chips, 0)
 const finalOf = pid => { const cs = eventsOf(pid,'cashout'); return cs.length ? cs[cs.length-1].chips : null; };
 const stackOf = pid => { const cs = eventsOf(pid,'checkpoint'); return cs.length ? cs[cs.length-1].chips : null; };
 const stackAgo = pid => { const cs = eventsOf(pid,'checkpoint'); return cs.length ? cs[cs.length-1].ago : null; };
+/* 现有码估值：报过码 = 最新报码 ± 其后的买/取；没报过 = 买入 − 取走（你手里就是你买的） */
+function stackEstimate(pid){
+  if (finalOf(pid) !== null) return null;
+  const cps = eventsOf(pid,'checkpoint');
+  if (!cps.length) return Math.max(0, buyinOf(pid) - ratholeOf(pid));
+  const last = cps[cps.length - 1], li = S.events.indexOf(last);
+  let v = last.chips;
+  S.events.forEach((e, i) => {
+    if (i > li && e.pid === pid && (e.type === 'rebuy' || e.type === 'rathole')) v += (e.type === 'rebuy' ? e.chips : -e.chips);
+  });
+  return Math.max(0, v);
+}
 const leftOf = pid => eventsOf(pid,'cashout').length > 0;
 const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
 
@@ -582,9 +616,7 @@ const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart
 function basePnlOf(p){
   const buy = buyinOf(p.id), rat = ratholeOf(p.id);
   if (leftOf(p.id)) return yuan(cents(finalOf(p.id) + rat - buy));
-  const st = stackOf(p.id);
-  if (st === null) return 0;
-  return yuan(cents(st + rat - buy));
+  return yuan(cents(stackEstimate(p.id) + rat - buy));
 }
 function addEvent(type, pid, chips, autoConfirm){
   S.events.push(E({ ts: nowHM(), ago:0, type, pid, chips, confirmedBy: autoConfirm ? '自查' : null }));
@@ -659,7 +691,7 @@ function renderTable(){
 function renderCons(){
   const sumStack = S.players.reduce((s,p) => {
     if (leftOf(p.id)) return s + finalOf(p.id);
-    const st = stackOf(p.id); return s + (st || 0);
+    return s + (stackEstimate(p.id) || 0);
   }, 0) + S.players.reduce((s,p) => s + ratholeOf(p.id), 0);
   const sumBuyin = S.players.reduce((s,p) => s + buyinOf(p.id), 0);
   const gap = cents(sumStack - sumBuyin);
@@ -667,11 +699,11 @@ function renderCons(){
   $('cons-nums').textContent = fmt(sumStack) + ' / ' + fmt(sumBuyin);
   const st = $('cons-status'), dl = $('cons-delta'), fill = $('cons-fill');
   const balanced = gap === 0;
-  st.textContent = balanced ? '账是平的' :
-    (gap < 0 ? '少了 ' + fmt(yuan(-gap)) + ' 码 · 有人没报' : '多了 ' + fmt(yuan(gap)) + ' 码 · 有人报岔了');
+  const pend = pendingEvents().length;
+  st.textContent = balanced ? '对得上，账是平的' : '差 ' + fmt(yuan(Math.abs(gap))) + ' 码 — 有人没记或记岔了';
   st.className = 'cons-status ' + (balanced ? 'cons-ok' : 'cons-warn');
-  dl.textContent = (balanced ? '报码+抽码合计 / 买入合计' : '差 ' + fmt(yuan(Math.abs(gap))) + ' 码')
-    + (hasPending ? ' · 含待确认' : '');
+  dl.textContent = (balanced ? '买入合计 / 现有+取走合计' : '多的记给赢家，少的算作没记')
+    + (pend ? ' · 含 ' + pend + ' 笔待确认' : '');
   dl.className = 'meta ' + (balanced ? 'cons-ok' : 'cons-warn');
   const ratio = sumBuyin > 0 ? Math.min(sumStack / sumBuyin, 1) : 0;
   fill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
@@ -679,22 +711,23 @@ function renderCons(){
 }
 function renderPlayers(flashMe){
   $('player-list').innerHTML = '';
-  const act = S.players.filter(p => !leftOf(p.id)).sort((a,b) => (stackOf(b.id) || 0) - (stackOf(a.id) || 0));
+  const act = S.players.filter(p => !leftOf(p.id)).sort((a,b) => (stackEstimate(b.id) || 0) - (stackEstimate(a.id) || 0));
   const out = S.players.filter(p => leftOf(p.id));
   act.concat(out).forEach((p, i) => {
     const est = basePnlOf(p);
-    const buy = buyinOf(p.id), rat = ratholeOf(p.id), st = stackOf(p.id), fin = finalOf(p.id);
+    const buy = buyinOf(p.id), rat = ratholeOf(p.id), st = stackEstimate(p.id), fin = finalOf(p.id);
     const ago = stackAgo(p.id);
     const stale = !leftOf(p.id) && ago !== null && ago >= 10;
     const hasPending = eventsOf(p.id).some(e => !e.confirmedBy);
     const ncls = est > 0 ? 'win' : (est < 0 ? 'loss' : 'zero');
     const sign = est > 0 ? '+' : '';
-    const carry = fin !== null ? '实码 ' + fmt(fin) : '报码 ' + fmt(st === null ? 0 : st);
+    const carry = fin !== null ? '实码 ' + fmt(fin) : '约 ' + fmt(st || 0);
     const subs = ['买入 ' + fmt(buy)];
     if (rat > 0) subs.push('抽 ' + fmt(rat));
     if (fin !== null) subs.push('已离场');
     else if (stale) subs.push('<span class="stale">' + ago + ' 分钟没报</span>');
-    else subs.push(carry + (st !== null ? '（' + (ago === 0 ? '刚刚' : ago + ' 分钟前') + '）' : ''));
+    else if (ago === null) subs.push('<span class="stale">还没报过码 · 先按买入算</span>');
+    else subs.push(carry + '（' + (ago === 0 ? '刚刚' : ago + ' 分钟前') + '报）');
     const el = document.createElement('div');
     el.className = 'player-row' + (p.id === S.meId ? ' is-me' : '') + (flashMe && p.id === S.meId ? ' flash' : '');
     el.innerHTML =
@@ -724,6 +757,9 @@ function renderSettle(){
   $('rule-loser').classList.toggle('sel', S.room.diffRule === 'loser');
   $('rule-winner').setAttribute('aria-checked', String(S.room.diffRule === 'winner'));
   $('rule-loser').setAttribute('aria-checked', String(S.room.diffRule === 'loser'));
+  $('rule-title').textContent = Math.abs(S.lastDiff) >= 1
+    ? '差出来的 ' + fmt(yuan(Math.abs(S.lastDiff))) + ' 元，怎么摊'
+    : '账是平的，无需分摊';
   $('rule-note').textContent = S.room.diffRule === 'winner'
     ? '差额按赢家盈利占比摊：亏的人不多亏。规则由房主开局时定。'
     : '差额按亏家亏损占比摊：赢的人不少赢。规则由房主开局时定。';
@@ -757,7 +793,7 @@ function renderSettle(){
   const rowHtml = out.map(o => {
     const p = playerOf(o.id);
     const buy = buyinOf(o.id), rat = ratholeOf(o.id);
-    const carry = leftOf(p.id) ? fmt(finalOf(o.id)) : '≈' + fmt(stackOf(p.id) || 0);
+    const carry = leftOf(p.id) ? fmt(finalOf(o.id)) : '≈' + fmt(stackEstimate(p.id) || 0);
     const ncls = o.adjusted > 0 ? 'win' : (o.adjusted < 0 ? 'loss' : 'zero');
     const adjMark = o.adjAmt ? '<span class="meta">（摊 ' + (o.adjAmt > 0 ? '+' : '') + fmt(yuan(o.adjAmt)) + '）</span>' : '';
     const oo = o.outstanding;
@@ -822,8 +858,8 @@ function openSheet(kind){
   const body = $('sheet-body');
   const p = me();
   if (kind === 'checkpoint'){
-    $('sheet-title').textContent = '这手打完，大概还剩多少？';
-    $('sheet-hint').textContent = '报码只是估值（≈），不用精确 — 钱只认买入、抽码和离场实码。';
+    $('sheet-title').textContent = '这手打完，你现在大概剩多少码？';
+    $('sheet-hint').textContent = '不用精确，估个大概就行 — 钱只认买入和结账时的实码。';
     const cur = stackOf(p.id) || 0;
     body.innerHTML =
       '<div class="num upd-num" id="upd-val">' + fmt(cur) + '</div>' +
@@ -831,7 +867,7 @@ function openSheet(kind){
       '<div class="quick">' +
       '<button type="button" data-d="-100">−100</button><button type="button" data-d="-50">−50</button>' +
       '<button type="button" data-d="50">+50</button><button type="button" data-d="100">+100</button></div>';
-    const upd = v => { $('upd-val').textContent = fmt(v); $('sheet-ok').textContent = '报码 ' + fmt(v); };
+    const upd = v => { $('upd-val').textContent = fmt(v); $('sheet-ok').textContent = '记下，我现在约 ' + fmt(v) + ' 码'; };
     $('upd-range').addEventListener('input', e => upd(+e.target.value));
     body.querySelectorAll('.quick button').forEach(b => b.addEventListener('click', () => {
       const r = $('upd-range'); r.value = Math.max(0, Math.min(2000, +r.value + +b.dataset.d)); upd(+r.value);
@@ -841,12 +877,49 @@ function openSheet(kind){
       const v = +$('upd-range').value;
       addEvent('checkpoint', p.id, v, true);
       refreshAll();
-      toast('报码 ' + fmt(v) + ' · ' + nowHM());
+      toast('记好了：你现在约 ' + fmt(v) + ' 码');
+    };
+  } else if (kind === 'setup'){
+    $('sheet-title').textContent = '开局设置';
+    $('sheet-hint').textContent = '定了就不改：每人按这个数进场记账，钱的结算 1 元 = 1 码。';
+    body.innerHTML =
+      '<div class="field"><label>每人买多少码进场</label>' +
+      '<div class="quick" id="setup-bu">' + [100,200,500,1000].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
+      '<input id="setup-bu-custom" inputmode="numeric" placeholder="或自定金额" maxlength="5" style="margin-top:10px;width:100%;min-height:44px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--fg);font:inherit;font-size:15px;">' +
+      '</div>' +
+      '<div class="field" style="margin-top:14px;"><label>盲注档</label>' +
+      '<div class="quick" id="setup-blind" style="grid-template-columns:repeat(3,1fr);">' + ['0.5/1','1/2','2/5'].map(b => '<button type="button" class="chip-amt" data-b="' + b + '">' + b + '</button>').join('') + '</div></div>';
+    let bu = 200, blind = '2/5';
+    const updOk = () => { $('sheet-ok').textContent = '开局 · 每人 ' + fmt(bu) + ' 码'; };
+    const selBu = a => { bu = a; body.querySelectorAll('#setup-bu .chip-amt').forEach(x => x.classList.toggle('sel', +x.dataset.a === a)); updOk(); };
+    body.querySelectorAll('#setup-bu .chip-amt').forEach(x => x.addEventListener('click', () => { $('setup-bu-custom').value = ''; selBu(+x.dataset.a); }));
+    $('setup-bu-custom').addEventListener('input', e => {
+      const v = parseInt(e.target.value.replace(/\D/g,''),10) || 0;
+      body.querySelectorAll('#setup-bu .chip-amt').forEach(x => x.classList.remove('sel'));
+      if (v > 0){ bu = v; updOk(); }
+    });
+    body.querySelectorAll('#setup-blind .chip-amt').forEach(x => x.addEventListener('click', () => {
+      blind = x.dataset.b;
+      body.querySelectorAll('#setup-blind .chip-amt').forEach(y => y.classList.toggle('sel', y === x));
+    }));
+    selBu(200);
+    body.querySelectorAll('#setup-blind .chip-amt').forEach(y => y.classList.toggle('sel', y.dataset.b === '2/5'));
+    updOk();
+    sheetConfirm = () => {
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const nick = $('nick').value.trim();
+      enterRoom({
+        room:{ code, chipValue:1, diffRule:'winner', buyinPer:bu, blind, greeting:'今晚 · 刚开局 · 盲注 ' + blind },
+        meId:1, seq:2, payments:[],
+        players:[ mkPlayer({id:1, name:nick, suit:SUIT_CYCLE[0]}) ],
+        events:[ E({ ts: nowHM(), ago:0, type:'buyin', pid:1, chips:bu, confirmedBy:'自查' }) ]
+      });
+      toast('开局成功 · 每人 ' + fmt(bu) + ' 码已记好账');
     };
   } else if (kind === 'buyin' || kind === 'rebuy'){
     const isBuy = kind === 'buyin';
-    $('sheet-title').textContent = isBuy ? '买入多少码？' : '加买多少码？';
-    $('sheet-hint').textContent = isBuy ? '1 元 = 1 码，钱交给财务，码上桌。' : '加买 = 再交钱换码，买入流水累加。';
+    $('sheet-title').textContent = isBuy ? '买码进场' : '输光了？再买码';
+    $('sheet-hint').textContent = isBuy ? '1 元 = 1 码，交钱记买入，码上桌。' : '再交钱换码 — 1 元 = 1 码，比如交 200 元记 200 码。';
     body.innerHTML =
       '<div class="grid-4" id="amt-chips" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">' +
       [100,200,500,1000].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
@@ -855,23 +928,23 @@ function openSheet(kind){
     let amt = 0;
     const sel = a => { amt = a;
       body.querySelectorAll('.chip-amt').forEach(x => x.classList.toggle('sel', +x.dataset.a === a));
-      $('sheet-ok').textContent = (isBuy ? '记买入 ' : '加买 ') + fmt(a) + ' 码'; };
+      $('sheet-ok').textContent = (isBuy ? '买入 ' : '再买 ') + fmt(a) + ' 码'; };
     body.querySelectorAll('.chip-amt').forEach(x => x.addEventListener('click', () => sel(+x.dataset.a)));
     $('amt-custom').addEventListener('input', e => {
       const v = parseInt(e.target.value.replace(/\D/g,''),10) || 0;
       body.querySelectorAll('.chip-amt').forEach(x => x.classList.remove('sel'));
-      amt = v; if (v > 0) $('sheet-ok').textContent = (isBuy ? '记买入 ' : '加买 ') + fmt(v) + ' 码';
+      amt = v; if (v > 0) $('sheet-ok').textContent = (isBuy ? '买入 ' : '再买 ') + fmt(v) + ' 码';
     });
     sel(isBuy ? 500 : 200);
     sheetConfirm = () => {
       if (amt <= 0){ toast('先选或填一个码数'); return false; }
       addEvent(isBuy ? 'buyin' : 'rebuy', p.id, amt, true);
       refreshAll();
-      toast((isBuy ? '买入 ' : '加买 ') + fmt(amt) + ' 码 · ' + nowHM());
+      toast((isBuy ? '记好了：买入 ' : '再买 ') + fmt(amt) + ' 码');
     };
   } else if (kind === 'rathole'){
-    $('sheet-title').textContent = '抽码离桌';
-    $('sheet-hint').textContent = '赢了一半想先锁住？抽一部分码换钱离桌，人还在桌上打。';
+    $('sheet-title').textContent = '赢钱了？先取一部分走';
+    $('sheet-hint').textContent = '从你的筹码里取一部分换钱，人继续打 — 取走的不再算进结账实码。';
     body.innerHTML =
       '<div class="grid-4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;" id="amt-chips">' +
       [100,200,300,500].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
@@ -880,51 +953,51 @@ function openSheet(kind){
     let amt = 0;
     const sel = a => { amt = a;
       body.querySelectorAll('.chip-amt').forEach(x => x.classList.toggle('sel', +x.dataset.a === a));
-      $('sheet-ok').textContent = '抽 ' + fmt(a) + ' 码离桌'; };
+      $('sheet-ok').textContent = '取 ' + fmt(a) + ' 码，钱给我'; };
     body.querySelectorAll('.chip-amt').forEach(x => x.addEventListener('click', () => sel(+x.dataset.a)));
     $('amt-custom').addEventListener('input', e => {
       const v = parseInt(e.target.value.replace(/\D/g,''),10) || 0;
       body.querySelectorAll('.chip-amt').forEach(x => x.classList.remove('sel'));
-      amt = v; if (v > 0) $('sheet-ok').textContent = '抽 ' + fmt(v) + ' 码离桌';
+      amt = v; if (v > 0) $('sheet-ok').textContent = '取 ' + fmt(v) + ' 码，钱给我';
     });
     sel(200);
     sheetConfirm = () => {
       if (amt <= 0){ toast('先选或填一个码数'); return false; }
-      const have = stackOf(p.id) || 0;
+      const have = stackEstimate(p.id) || 0;
       if (amt > have){ toast('报码只有 ' + fmt(have) + ' 码，抽不了这么多'); return false; }
       addEvent('rathole', p.id, amt, true);
       refreshAll();
-      toast('抽 ' + fmt(amt) + ' 码 · 钱已结给你 · ' + nowHM());
+      toast('取走 ' + fmt(amt) + ' 码 · 钱已给你');
     };
   } else if (kind === 'leave'){
-    $('sheet-title').textContent = '离场结算 · 数实码';
-    $('sheet-hint').textContent = '数一遍手里实码，这个数定输赢；报码从此作废。已抽走的钱不算在里面。';
+    $('sheet-title').textContent = '不玩了，结账';
+    $('sheet-hint').textContent = '数一遍手里的码填进来 — 这个数定你输赢。之前取走的不算在里面。';
     body.innerHTML =
-      '<div class="field"><label for="leave-input">手里的实码</label>' +
+      '<div class="field"><label for="leave-input">手里还剩多少码</label>' +
       '<input id="leave-input" inputmode="numeric" placeholder="例如 1230" maxlength="6"></div>' +
-      '<div class="leave-preview meta" id="leave-preview">填入实码后这里显示应收 / 应付。</div>';
+      '<div class="leave-preview meta" id="leave-preview">填进来之后，这里显示你应收 / 应付多少元。</div>';
     $('leave-input').addEventListener('input', e => {
       const v = parseInt(e.target.value.replace(/\D/g,''),10);
       const pv = $('leave-preview');
-      if (isNaN(v)){ pv.textContent = '填入实码后这里显示应收 / 应付。'; return; }
+      if (isNaN(v)){ pv.textContent = '填进来之后，这里显示你应收 / 应付多少元。'; return; }
       const net = v + ratholeOf(p.id) - buyinOf(p.id);
-      pv.textContent = net >= 0 ? '含已抽走，共 ' + fmt(v + ratholeOf(p.id)) + ' 码 · 应收 ' + fmt(net) + ' 元'
-                               : '含已抽走，共 ' + fmt(v + ratholeOf(p.id)) + ' 码 · 应付 ' + fmt(-net) + ' 元';
+      pv.textContent = net >= 0 ? '连上之前取走的，你共 ' + fmt(v + ratholeOf(p.id)) + ' 码 · 应收 ' + fmt(net) + ' 元'
+                               : '连上之前取走的，你共 ' + fmt(v + ratholeOf(p.id)) + ' 码 · 应付 ' + fmt(-net) + ' 元';
       pv.className = 'leave-preview ' + (net >= 0 ? 'cons-ok' : 'cons-warn');
     });
-    $('sheet-ok').textContent = '实码离场';
+    $('sheet-ok').textContent = '结账走人';
     sheetConfirm = () => {
       const v = parseInt($('leave-input').value.replace(/\D/g,''),10);
-      if (isNaN(v)){ toast('先填手里的实码'); return false; }
+      if (isNaN(v)){ toast('先填手里还剩多少码'); return false; }
       addEvent('cashout', p.id, v, true);
       refreshAll();
       const net = v + ratholeOf(p.id) - buyinOf(p.id);
-      toast('已按实码离场 · ' + (net >= 0 ? '应收 ' : '应付 ') + fmt(Math.abs(net)) + ' 元');
+      toast('结账完成 · ' + (net >= 0 ? '应收 ' : '应付 ') + fmt(Math.abs(net)) + ' 元');
     };
   } else if (kind === 'confirm'){
     const pend = pendingEvents();
-    $('sheet-title').textContent = '待确认的账';
-    $('sheet-hint').textContent = '别人记的账先挂起，你核对了才生效 — 防误记，也防手滑。';
+    $('sheet-title').textContent = '有人记了新账，你核对一下';
+    $('sheet-hint').textContent = '核对没错就点确认，账才生效 — 防手滑，也防糊涂账。';
     body.innerHTML = pend.map(e =>
       '<div class="confirm-row"><span class="what"><span class="who">' + esc(nameOf(e.pid)) + '</span> · ' +
       EVT_NAME[e.type] + ' ' + fmt(e.chips) + ' 码 · ' + e.ts + '</span>' +
@@ -1009,16 +1082,16 @@ function requireNick(){
 function enterRoom(state){
   S = state;
   switchView('table');
+  $('guide-buyin').textContent = fmt(buyinOf(S.meId) || S.room.buyinPer || 200);
+  $('guide-wrap').hidden = (function(){ try{ return localStorage.getItem('mazhuoGuide') === 'seen'; }catch(e){ return false; } })();
 }
+$('guide-close').addEventListener('click', () => {
+  $('guide-wrap').hidden = true;
+  try{ localStorage.setItem('mazhuoGuide','seen'); }catch(e){}
+});
 $('btn-create').addEventListener('click', () => {
   const nick = requireNick(); if (!nick) return;
-  const code = String(Math.floor(1000 + Math.random() * 9000));
-  enterRoom({
-    room:{ code, chipValue:1, diffRule:'winner', greeting:'今晚 · 刚开局 · 盲注 2/5' },
-    meId:1, seq:2, payments:[], events:[],
-    players:[ mkPlayer({id:1, name:nick, suit:SUIT_CYCLE[0]}) ]
-  });
-  openSheet('buyin');
+  openSheet('setup');
 });
 $('btn-join').addEventListener('click', () => {
   const nick = requireNick(); if (!nick) return;
@@ -1028,9 +1101,8 @@ $('btn-join').addEventListener('click', () => {
     err.hidden = true;
     const st = demoState(nick);
     st.meId = 1; st.players[0].name = nick;
-    st.events = st.events.filter(e => e.pid !== 1);
     enterRoom(st);
-    openSheet('buyin');
+    toast('已接手这个座位 · 名下买入 ' + fmt(buyinOf(1)) + ' 码');
   } else {
     err.textContent = '房间 ' + (code || '····') + ' 没人开 — 跟房主核对一下 4 位码';
     err.hidden = false;
