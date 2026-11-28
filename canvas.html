@@ -1070,11 +1070,11 @@
 
     const cardsY = below(flow, 36);
     const card1 = addContextCard(100, cardsY, 300, null, '记账模型',
-      '<ul><li>盈亏 = 带走实码 − 买入码</li><li>打牌粗记，离场精结</li><li>加买 = 再买入，总额累加</li><li>汇率默认 1 元 = 1 码</li></ul>');
+      '<ul><li>盈亏 = 实码 + 抽码 − 买入码</li><li>报码是估值（≈），钱只认事件流水</li><li>抽码 = 部分离场（ratholing）</li><li>别人记的账，房主确认才生效</li><li>汇率默认 1 元 = 1 码</li></ul>');
     const card2 = addContextCard(rightOf(card1, 20), cardsY, 300, null, '数据模型',
-      '<ul><li>room：房间码 · 汇率 · 盲注</li><li>player：买入 · 报码 · 实码</li><li>stack_update：每手报码历史</li><li>后端：CloudBase 免费额度</li></ul>');
+      '<ul><li>room：房间码 · 汇率 · 分摊规则</li><li>events：买入/加买/抽码/报码/离场</li><li>payments：实际转账流水</li><li>后端：CloudBase 免费额度</li></ul>');
     const card3 = addContextCard(rightOf(card2, 20), cardsY, 300, null, '守恒与提醒',
-      '<ul><li>Σ报码 ≈ Σ买入，差多即告警</li><li>10 分钟没报码，名字旁亮黄点</li><li>散场转账清单：贪心配对</li><li>差额无人认领时明示，不掩盖</li></ul>');
+      '<ul><li>Σ报码+抽码 ≈ Σ买入，差多即告警</li><li>10 分钟没报码，名字旁亮黄点</li><li>差额按规则分摊，不留悬案</li><li>结算 = 最少转账 + 已转记录</li></ul>');
 
     const notesY = maxY([card1, card2, card3], 28);
     const note1 = addNote(100, notesY, '设计哲学', '游戏中粗记，离场精确。报码只影响过程展示；钱的结算永远以离场实码为准。');
@@ -1188,29 +1188,32 @@
     const p3 = addPage(rightOf(p2, GAP), pagesY, PW, PH, '报码弹层 · 两秒记完', pageSheet);
 
     /* 页 4 · 结算 */
-    const settleHead = '<div style="display:grid;grid-template-columns:1fr 52px 60px 60px;gap:8px;padding:10px 0 8px;font-family:' + F_MONO + ';font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8b948b;"><span>玩家</span><span>买入</span><span>带走</span><span>盈亏</span></div>';
-    const settleRow = (nm, buy, carry, net, cls) => '<div style="display:grid;grid-template-columns:1fr 52px 60px 60px;gap:8px;align-items:baseline;padding:10px 0;' + HAIR + 'font-size:13px;"><span style="font-weight:500;">' + nm + '</span><span style="font-family:' + F_MONO + ';">' + buy + '</span><span style="font-family:' + F_MONO + ';">' + carry + '</span><span style="font-family:' + F_MONO + ';color:' + cls + ';">' + net + '</span></div>';
-    const tRow = (l, r) => '<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 0;' + HAIR + 'font-size:13.5px;"><span>' + l + '</span><span style="font-family:' + F_MONO + ';font-size:14px;">' + r + '</span></div>';
+    const settleHead = '<div style="display:grid;grid-template-columns:1fr 46px 46px 56px 62px;gap:6px;padding:10px 0 8px;font-family:' + F_MONO + ';font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8b948b;"><span>玩家</span><span>买入</span><span>抽走</span><span>带走</span><span>盈亏</span></div>';
+    const settleRow = (nm, buy, rat, carry, net, cls, adj) => '<div style="display:grid;grid-template-columns:1fr 46px 46px 56px 62px;gap:6px;align-items:baseline;padding:10px 0;' + HAIR + 'font-size:13px;"><span style="font-weight:500;">' + nm + '</span><span style="font-family:' + F_MONO + ';">' + buy + '</span><span style="font-family:' + F_MONO + ';">' + rat + '</span><span style="font-family:' + F_MONO + ';">' + carry + '</span><span style="font-family:' + F_MONO + ';color:' + cls + ';">' + net + '</span><div style="grid-column:1/-1;margin-top:-4px;font-family:' + F_MONO + ';font-size:11px;color:#8b948b;">' + adj + '</div></div>';
+    const tRow = (l, r, paid) => '<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 0;' + HAIR + 'font-size:13.5px;"><span>' + l + '</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-family:' + F_MONO + ';font-size:14px;">' + r + '</span><span style="font-size:11px;letter-spacing:0.05em;font-family:' + F_MONO + ';padding:2px 8px;border-radius:99px;' + (paid ? 'color:#58c98d;border:1px solid rgba(88,201,141,0.4);' : 'color:#ecf0ea;border:1px solid rgba(255,255,255,0.12);') + '">' + (paid ? '已转' : '标已转') + '</span></span></div>';
     const pageSettle =
       '<div style="' + SHELL + 'padding:18px 20px 96px;">'
       + '<div style="' + EYE + '">房间 7342 · 实时估算</div>'
       + '<div style="font-family:' + F_DISP + ';font-size:23px;letter-spacing:-0.02em;margin-top:3px;">散场怎么转</div>'
-      + '<div style="margin-top:12px;' + CARD + 'padding:14px;"><div style="display:flex;justify-content:space-between;"><span style="font-size:14px;font-weight:600;">带走合计 vs 买入合计</span><span style="font-family:' + F_MONO + ';font-size:15px;">2850 / 3000</span></div>'
-      + '<div style="font-family:' + F_MONO + ';font-size:12px;color:#e0a34e;margin-top:6px;">差 150 码没对上 — 未离场的人报码是估的，别急着转大额。</div></div>'
-      + '<div style="' + EYE + 'margin:16px 0 6px;">转账清单 · 按当前报码估</div>'
+      + '<div style="margin-top:12px;' + CARD + 'padding:14px;"><div style="display:flex;justify-content:space-between;"><span style="font-size:14px;font-weight:600;">守恒差额怎么摊</span><span style="font-family:' + F_MONO + ';font-size:12px;color:#e0a34e;">少 40 元</span></div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">'
+      + '<div style="background:rgba(76,175,110,0.14);border:1px solid #4caf6e;color:#4caf6e;border-radius:11px;min-height:38px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;">赢家承担（推荐）</div>'
+      + '<div style="background:#232b26;border:1px solid rgba(255,255,255,0.09);border-radius:11px;min-height:38px;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:#ecf0ea;">亏家承担</div></div>'
+      + '<div style="font-family:' + F_MONO + ';font-size:11px;color:#8b948b;margin-top:8px;">差额按赢家盈利占比摊：亏的人不多亏。 Σ调整后 = 0，不留悬案。</div></div>'
+      + '<div style="' + EYE + 'margin:16px 0 6px;">最少转账 · 点「已转」记实际转账</div>'
       + '<div style="' + CARD + 'padding:4px 14px;">'
-      + tRow('老王 <span style="color:#8b948b;">→</span> 阿豪', '580 元')
-      + tRow('大飞 <span style="color:#8b948b;">→</span> 阿豪', '170 元')
-      + tRow('大飞 <span style="color:#8b948b;">→</span> 我', '50 元')
-      + '<div style="display:flex;justify-content:space-between;padding:11px 0;' + HAIR + 'font-family:' + F_MONO + ';font-size:12px;color:#8b948b;"><span>差额 150 元无人认领</span><span>实结后归零</span></div>'
+      + tRow('老王 <span style="color:#8b948b;">→</span> 阿豪', '620 元', true)
+      + tRow('大飞 <span style="color:#8b948b;">→</span> 阿豪', '317.89 元', false)
+      + tRow('大飞 <span style="color:#8b948b;">→</span> 阿哲', '52.11 元', false)
+      + '<div style="display:flex;justify-content:space-between;padding:11px 0;' + HAIR + 'font-family:' + F_MONO + ';font-size:12px;color:#8b948b;"><span>未结 2 笔 · 合计 370 元</span><span>已转 1 笔</span></div>'
       + '</div>'
       + '<div style="' + EYE + 'margin:16px 0 6px;">各人明细（码 = 元）</div>'
       + '<div style="' + CARD + 'padding:4px 14px;">'
       + settleHead
-      + settleRow('阿豪', '500', '≈1,250', '+750', '#58c98d')
-      + settleRow('阿哲', '800', '≈850', '+50', '#58c98d')
-      + settleRow('大飞', '700', '≈330', '−370', '#e56a6f')
-      + settleRow('老王 ' + TAG_REBUY, '1,000', '≈420', '−580', '#e56a6f')
+      + settleRow('阿豪', '500', '200', '≈1,200', '+937.89', '#58c98d', '摊 +37.89 · 待收 317.89')
+      + settleRow('阿哲', '800', '·', '≈850', '+52.11', '#58c98d', '摊 +2.11 · 待收 52.11')
+      + settleRow('大飞', '700', '·', '≈330', '−370', '#e56a6f', '应付 370')
+      + settleRow('老王 ' + TAG_REBUY, '1,000', '·', '≈380', '−620', '#e56a6f', '已清（620 已转）')
       + '</div></div>';
     const p4 = addPage(rightOf(p3, GAP), pagesY, PW, PH, '结算 · 转账清单', pageSettle);
 
