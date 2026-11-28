@@ -22,3 +22,18 @@
 - 摊牌边池分层、未获跟注自动退回；筹码全程守恒（Σ手里 + 底池 = Σ买入）
 - 差额按规则分摊（赢家 / 亏家承担，Σ=0）
 - 结算输出最少转账路径 + 实际转账记录（待收 / 应付 / 已清）
+
+## 后端服务（多人实时同步）
+
+`server.js` 为零依赖 Node 服务（服务端权威牌局引擎 + SSE 实时推送 + 文件持久化）。
+
+部署到任意服务器：`node server.js`（PORT 环境变量可改，默认 8788；数据落盘 `./data/`）。
+
+接口契约（前端已按此预留网络层）：
+- `POST /api/rooms` `{name,mode:'score'|'online',sb,bb,buyinPer}` → `{code,playerId,token}`
+- `POST /api/rooms/:code/join` `{name}` → `{playerId,token,code}`
+- `GET  /api/rooms/:code/state?pid=&token=` → 按玩家过滤的房间快照（对手底牌不下发）
+- `GET  /api/rooms/:code/stream?pid=&token=` → SSE 实时推送快照
+- `POST /api/rooms/:code/act` `{pid,token,action:{type,...}}` — 动作类型：`start_hand`(房主) / `act{move,to}` / `rebuy{chips}` / `take{chips}` / `cashout` / `award{sel}`(计分模式)
+
+本地调试：`node server.js` 后用 `test-api.js` 走通 建房→入座→发牌→校验 全链路。
