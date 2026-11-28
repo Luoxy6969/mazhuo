@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 码桌 v3 · 现实发牌的德州牌桌：房间四人同屏，逐街记动作，底池共享实时同步（牌在现实里） -->
+<!-- 码桌 v4 · 德州扑克：计分模式 / 在线模式（电子荷官） -->
 <html lang="zh-CN" data-zcode-design>
 <head>
 <meta charset="utf-8" />
@@ -374,7 +374,7 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
 </head>
 <body>
 <div class="stage">
-  <div class="caption"><strong>码桌</strong> · 现实发牌的德州牌桌 · 房间同屏记注</div>
+  <div class="caption"><strong>码桌</strong> · 德州扑克记分</div>
 
   <div class="screen" data-od-id="screen">
     <div class="statusbar" data-od-id="statusbar">
@@ -399,14 +399,14 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
               <svg viewBox="0 0 24 24"><path d="M12 3.6a3.6 3.6 0 0 1 3.5 4.4 3.6 3.6 0 1 1 2.6 6 3.6 3.6 0 0 1-4.9 3.3c.2 1.6.9 2.8 2 4.1H8.8c1.1-1.3 1.8-2.5 2-4.1a3.6 3.6 0 1 1-4.9-3.3 3.6 3.6 0 1 1 2.6-6A3.6 3.6 0 0 1 12 3.6Z"/></svg>
             </div>
             <h1 class="brand">码桌</h1>
-            <p class="tagline">牌在你们手里，账在每人手机上 — 房间同屏记每一注</p>
+            <p class="tagline">德州扑克 · 线下记分 / 在线对局</p>
           </div>
 
           <div class="card" style="padding:14px 16px;" data-od-id="entry-nick">
             <div class="field">
               <label for="nick">你的昵称</label>
               <input id="nick" type="text" placeholder="牌桌上怎么称呼你" maxlength="12" autocomplete="off">
-              <p class="field-err" id="nick-err" role="alert" hidden>先起个昵称 — 账要记到人头上</p>
+              <p class="field-err" id="nick-err" role="alert" hidden>请输入昵称</p>
             </div>
           </div>
 
@@ -414,13 +414,13 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
             <div class="mode-card" data-od-id="mode-score">
               <p class="m-tag">计分模式</p>
               <h2 class="m-title">牌在现实里发</h2>
-              <p class="m-desc">真实扑克 + 真实筹码，手机只做牌桌：逐街记注、底池同步、摊牌时房主点赢家。</p>
+              <p class="m-desc">现实发牌，手机逐街记注并同步底池；摊牌由房主点选赢家</p>
               <button class="btn-secondary" id="btn-create-score">计分模式 · 创建牌桌</button>
             </div>
             <div class="mode-card" data-od-id="mode-online">
               <p class="m-tag">在线模式</p>
               <h2 class="m-title">电子荷官发牌</h2>
-              <p class="m-desc">系统洗牌发牌，你的底牌只有你看得见；自动比牌型、自动分池，完整德扑体验。</p>
+              <p class="m-desc">系统发牌与结算，底牌仅本人可见</p>
               <button class="btn-primary" id="btn-create-online">在线模式 · 创建牌桌</button>
             </div>
           </div>
@@ -437,8 +437,8 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
           </div>
 
           <div style="text-align:center; padding-bottom:8px;">
-            <button class="link-btn" id="btn-demo">先逛逛演示桌（在线模式 · 对手为模拟）</button>
-            <p class="meta" style="margin:10px 0 0;">原型 · 演示数据 · 不联网</p>
+            <button class="link-btn" id="btn-demo">体验演示桌</button>
+            <p class="meta" style="margin:10px 0 0;">原型演示 · 本地数据</p>
           </div>
         </div>
       </section>
@@ -461,27 +461,11 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
           </div>
         </div>
 
-        <div class="pad" id="guide-wrap" hidden data-od-id="guide">
-          <div class="guide">
-            <div class="row-between" style="align-items:flex-start;">
-              <span class="g-title">第一次用？三步就会</span>
-              <button class="icon-btn" id="guide-close" aria-label="关闭引导">
-                <svg viewBox="0 0 24 24" style="width:14px;height:14px;"><path d="M18 6 6 18M6 6l12 12"/></svg>
-              </button>
-            </div>
-            <ol id="guide-steps">
-              <li>开局每人 <span class="num" id="guide-buyin">200</span> 码 — 牌在现实里发，手机只管记</li>
-              <li>轮到你时，点下面的预设按钮：「跟 40」「加到 120」…全场同步</li>
-              <li>现实里翻牌/摊牌后，房主点「翻牌」「摊牌」推进；摊牌点赢家，底池自动划走</li>
-            </ol>
-          </div>
-        </div>
-
         <div class="tablewrap" data-od-id="oval">
           <div class="table-oval" id="oval">
             <div class="table-center">
               <span class="street-badge" id="street-badge">翻牌前</span>
-              <p class="pot-label">底池（人人可见）</p>
+              <p class="pot-label">底池</p>
               <div class="pot-num" id="pot-num">0</div>
               <div class="board" id="board" aria-label="公共牌进度">
                 <span class="bcard"></span><span class="bcard"></span><span class="bcard"></span><span class="bcard"></span><span class="bcard"></span>
@@ -493,7 +477,7 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
 
         <div class="feed" data-od-id="feed">
           <div class="row-between" style="margin-bottom:2px;">
-            <p class="eyebrow" style="margin:0;">全桌动作 · 每部手机同步</p>
+            <p class="eyebrow" style="margin:0;">动作记录</p>
             <span style="display:flex; gap:2px;">
               <button class="link-btn" id="feed-settle-link" style="padding:2px 4px; font-size:12px;">结算 »</button>
               <button class="link-btn" id="feed-leave-link" style="padding:2px 4px; font-size:12px;">结账 »</button>
@@ -510,7 +494,7 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
         <div class="header" data-od-id="settle-header">
           <div>
             <p class="greeting" id="settle-greeting">房间 7342 · 实时估算</p>
-            <h1>散场怎么转</h1>
+            <h1>结算</h1>
           </div>
         </div>
         <div class="pad stack" data-od-id="settle-body">
@@ -523,17 +507,17 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
               <button class="rule-chip sel" id="rule-winner" role="radio" aria-checked="true">赢家承担（推荐）</button>
               <button class="rule-chip" id="rule-loser" role="radio" aria-checked="false">亏家承担</button>
             </div>
-            <p class="meta" id="rule-note" style="margin:0;">差额按赢家盈利占比摊：亏的人不多亏。规则由房主开局时定。</p>
+            <p class="meta" id="rule-note" style="margin:0;">按赢家盈利占比分摊</p>
           </div>
 
           <div>
-            <p class="eyebrow">最少几笔转完 · 转完点「已转」</p>
+            <p class="eyebrow">转账明细</p>
             <div class="card" style="padding:6px 16px;" id="transfer-list"></div>
             <p class="meta" id="transfer-summary" style="margin:8px 0 0;">—</p>
           </div>
 
           <div>
-            <p class="eyebrow">每个人最后多少（码 = 元）</p>
+            <p class="eyebrow">盈亏明细</p>
             <div class="card" style="padding:6px 16px;" id="settle-rows"></div>
           </div>
         </div>
@@ -569,9 +553,9 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
     <!-- 手与手之间 / 手外操作栏 -->
     <div class="betweenbar" id="betweenbar" hidden data-od-id="betweenbar">
       <div class="duo">
-        <button class="btn-secondary" id="btn-rebuy">再买码</button>
+        <button class="btn-secondary" id="btn-rebuy">加买</button>
         <button class="btn-secondary" id="btn-take">先取一部分</button>
-        <button class="btn-secondary" id="btn-leave">不玩了，结账</button>
+        <button class="btn-secondary" id="btn-leave">离场结算</button>
       </div>
       <button class="btn-primary" id="btn-nexthand">开下一手</button>
     </div>
@@ -599,7 +583,7 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
         <p class="meta sheet-hint" id="sheet-hint">—</p>
         <div id="sheet-body"></div>
         <div class="row" style="gap:10px; margin-top:16px;">
-          <button class="btn-secondary" id="sheet-cancel" style="flex:0 0 30%; width:auto;">先不弄</button>
+          <button class="btn-secondary" id="sheet-cancel" style="flex:0 0 30%; width:auto;">取消</button>
           <button class="btn-primary" id="sheet-ok" style="flex:1; width:auto;">—</button>
         </div>
       </div>
@@ -943,7 +927,7 @@ function openShowdown(){
     const same = ps.every(x => x.eligible.length === ps[0].eligible.length && x.eligible.every(id => ps[0].eligible.indexOf(id) >= 0));
     if (same) awardState.pots = [{ amt: ps.reduce((s,x) => s + x.amt, 0), eligible: ps[0].eligible.slice() }];
   }
-  feed(-1, '—— 摊牌 · 现实里亮牌 ——');
+  feed(-1, '—— 摊牌 ——');
   renderAll();
   openSheet('award');
 }
@@ -1024,7 +1008,7 @@ function renderTable(){
   }).join('');
   // 中央
   $('street-badge').textContent = h ? (h.done ? '摊牌 · 亮牌比大小'
-    : ['翻牌前 · 还没公共牌','翻牌 · 3 张公共牌','转牌 · 第 4 张公共牌','河牌 · 第 5 张公共牌'][h.street]) : '等待开局';
+    : ['翻牌前','翻牌 · 3 张','转牌 · 第 4 张','河牌 · 第 5 张'][h.street]) : '等待开局';
   $('pot-num').textContent = h ? fmt(h.pot) : '0';
   const boardEl = $('board');
   if (S.room.mode === 'online' && h && h.cards && h.cards.length){
@@ -1037,7 +1021,7 @@ function renderTable(){
   $('feed-list').innerHTML = S.feed.length ? S.feed.map(f =>
     '<div class="feed-row"><span>' + (f.who ? '<span class="who">' + esc(f.who) + '</span> ' : '') +
     '<span class="' + (f.hl ? 'hl' : '') + '">' + esc(f.text) + '</span></span><span class="t">' + f.ts + '</span></div>').join('')
-    : '<div class="feed-row"><span class="meta">还没动作 — 开一手试试</span></div>';
+    : '<div class="feed-row"><span class="meta">暂无动作</span></div>';
   renderConfirmBadge();
   renderTurnZone();
 }
@@ -1070,8 +1054,8 @@ function renderTurnZone(){
     $('act-check').addEventListener('click', () => doAct(S.meId, lg.canCheck ? 'check' : 'call'));
     $('act-raise').addEventListener('click', () => openSheet('raise'));
   } else {
-    z.innerHTML = '<div class="waiting"><span>' + esc(p.name) + ' 正在思考</span><span class="dots" aria-hidden="true"></span>' +
-      (S.room.demo ? '<span class="meta">模拟对手</span>' : '') + '</div>';
+    z.innerHTML = '<div class="waiting"><span>等待 ' + esc(p.name) + ' 行动</span><span class="dots" aria-hidden="true"></span>' +
+      (S.room.demo ? '<span class="meta">模拟</span>' : '') + '</div>';
     scheduleDemo();
   }
 }
@@ -1145,7 +1129,7 @@ function renderSettle(){
   const out = recomputeTransfers();
   const diff = S.lastDiff;
   $('settle-diff').textContent = Math.abs(diff) < 1 ? '账是平的' : (diff < 0 ? '少 ' + fmt(yuan(-diff)) + ' 元' : '多 ' + fmt(yuan(diff)) + ' 元');
-  $('rule-title').textContent = Math.abs(diff) >= 1 ? '差出来的 ' + fmt(yuan(Math.abs(diff))) + ' 元，怎么摊' : '账是平的，无需分摊';
+  $('rule-title').textContent = Math.abs(diff) >= 1 ? '差额分摊 · ' + fmt(yuan(Math.abs(diff))) + ' 元' : '账是平的，无需分摊';
   const done = S.payments.map(t => ({ ...t, done:true }));
   const pend = S.transfers.map((t,i) => ({ ...t, done:false, idx:i }));
   const rows = done.concat(pend);
@@ -1157,7 +1141,7 @@ function renderSettle(){
       (t.done ? '<span class="paid-btn done">已转</span>'
               : '<button class="paid-btn" data-tx="' + t.idx + '">标已转</button>') +
       '</div>';
-  }).join('') : '<div class="transfer-row"><span>暂无转账 — 账是平的</span></div>';
+  }).join('') : '<div class="transfer-row"><span>暂无转账</span></div>';
   $('transfer-list').querySelectorAll('button[data-tx]').forEach(btn =>
     btn.addEventListener('click', () => markPaid(+btn.dataset.tx)));
   const pendSum = pend.reduce((s,t) => s + t.amt, 0);
@@ -1193,7 +1177,7 @@ function markPaid(idx){
   if (!t) return;
   S.payments.push({ from:t.from, to:t.to, amt:t.amt, ts:nowHM() });
   renderSettle();
-  toast('已记转账 ' + fmt(yuan(t.amt)) + ' 元 · ' + nameOf(t.from) + '→' + nameOf(t.to));
+  toast('已记转账 ' + fmt(yuan(t.amt)) + ' 元');
 }
 
 /* ── 我的 ── */
@@ -1227,7 +1211,7 @@ function openSheet(kind, mode){
   const p = me();
   if (kind === 'setup'){
     $('sheet-title').textContent = '开局设置';
-    $('sheet-hint').textContent = '定了就不改：每人按这个数进场，钱侧 1 元 = 1 码。朋友随时加入，人数不限（2–9 人都能坐）。';
+    $('sheet-hint').textContent = '每人初始筹码 · 1 元 = 1 码 · 支持 2–9 人';
     body.innerHTML =
       '<div class="field"><label>每人买多少码进场</label>' +
       '<div class="quick" id="setup-bu" style="grid-template-columns:repeat(4,1fr);">' + [100,200,500,1000].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
@@ -1260,7 +1244,7 @@ function openSheet(kind, mode){
         players:[ mkPlayer({id:1, name:nick, suit:SUIT_CYCLE[0], stack:bu, buyin:bu}) ],
         events:[ E({ ts: nowHM(), type:'buyin', pid:1, chips:bu }) ]
       });
-      toast('牌桌建好了 · 把房间码 ' + code + ' 发给朋友');
+      toast('房间已创建 · 码 ' + code);
     };
   } else if (kind === 'raise'){
     const h = S.hand, q = me();
@@ -1269,7 +1253,7 @@ function openSheet(kind, mode){
     const maxTo = lg.maxRaiseTo;
     const isBet = h.currentBet === 0;
     $('sheet-title').textContent = isBet ? '下注多少？' : '加注到多少？';
-    $('sheet-hint').textContent = '点预设或拖滑条 — 按钮上就是最终注额，点错随时能改。';
+    $('sheet-hint').textContent = '预设注额或拖动滑条';
     const presets = [
       ['最小', minTo],
       ['半池', Math.min(maxTo, h.currentBet + Math.round((h.pot + h.currentBet) / 2 / 10) * 10 || minTo)],
@@ -1289,7 +1273,7 @@ function openSheet(kind, mode){
   } else if (kind === 'award'){
     const st = awardState, pot = st.pots[st.idx];
     $('sheet-title').textContent = (st.pots.length > 1 ? (st.idx === 0 ? '主池' : '边池 ' + st.idx) + ' · ' : '') + '这 ' + fmt(pot.amt) + ' 码给谁？';
-    $('sheet-hint').textContent = '现实中亮牌比大小，赢家在这里点一下（平分就点多个）— 底池自动划走。';
+    $('sheet-hint').textContent = '点选赢家，可多选平分';
     body.innerHTML = '<div class="grid-2" id="win-grid" style="display:grid;">' +
       pot.eligible.map(id => '<button type="button" class="win-btn" data-id="' + id + '">' + esc(nameOf(id)) + '</button>').join('') + '</div>';
     body.querySelectorAll('.win-btn').forEach(x => x.addEventListener('click', () => {
@@ -1308,7 +1292,7 @@ function openSheet(kind, mode){
   } else if (kind === 'result'){
     const live = S.players.filter(p => p.res);
     $('sheet-title').textContent = '摊牌结果 · 系统比牌型';
-    $('sheet-hint').textContent = '电子荷官自动判定 — 赢家已收下底池。';
+    $('sheet-hint').textContent = '自动判定牌型并结算底池';
     body.innerHTML = live.map(p =>
       '<div class="res-row">' +
       '<span style="display:flex;gap:4px;">' + cardHTML(p.hole[0]) + cardHTML(p.hole[1]) + '</span>' +
@@ -1318,9 +1302,9 @@ function openSheet(kind, mode){
     $('sheet-ok').textContent = '开下一手';
     sheetConfirm = () => { finishHand(); };
   } else if (kind === 'exit'){
-    $('sheet-title').textContent = '退出牌桌？';
-    $('sheet-hint').textContent = '回到主页。原型里账不跨页面保留 — 重新进来会是新一局。';
-    body.innerHTML = '<div class="leave-preview">当前进行到第 ' + (S.hand ? S.hand.no : S.handNo) + ' 手。想看谁欠谁多少钱，先去「结算」页；散场结账点「不玩了，结账」。</div>';
+    $('sheet-title').textContent = '退出牌桌';
+    $('sheet-hint').textContent = '';
+    body.innerHTML = '<div class="leave-preview">当前第 ' + (S.hand ? S.hand.no : S.handNo) + ' 手。</div>';
     $('sheet-ok').textContent = '退出，回主页';
     sheetConfirm = () => {
       clearTimeout(demoTimer); clearTimeout(toastTimer); hideToast();
@@ -1328,8 +1312,8 @@ function openSheet(kind, mode){
       switchView('entry');
     };
   } else if (kind === 'rebuy' || kind === 'buyin'){
-    $('sheet-title').textContent = '再买码';
-    $('sheet-hint').textContent = '再交钱换码 — 1 元 = 1 码，比如交 200 元记 200 码，直接进你筹码。';
+    $('sheet-title').textContent = '加买';
+    $('sheet-hint').textContent = '1 元 = 1 码';
     body.innerHTML =
       '<div class="quick" style="grid-template-columns:repeat(4,1fr);">' + [100,200,500,1000].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
       '<div class="field" style="margin-top:12px;"><label for="amt-custom">或自定金额</label>' +
@@ -1337,12 +1321,12 @@ function openSheet(kind, mode){
     let amt = 0;
     const sel = a => { amt = a;
       body.querySelectorAll('.chip-amt').forEach(x => x.classList.toggle('sel', +x.dataset.a === a));
-      $('sheet-ok').textContent = '再买 ' + fmt(a) + ' 码'; };
+      $('sheet-ok').textContent = '加买 ' + fmt(a) + ' 码'; };
     body.querySelectorAll('.chip-amt').forEach(x => x.addEventListener('click', () => sel(+x.dataset.a)));
     $('amt-custom').addEventListener('input', e => {
       const v = parseInt(e.target.value.replace(/\D/g,''),10) || 0;
       body.querySelectorAll('.chip-amt').forEach(x => x.classList.remove('sel'));
-      amt = v; if (v > 0) $('sheet-ok').textContent = '再买 ' + fmt(v) + ' 码';
+      amt = v; if (v > 0) $('sheet-ok').textContent = '加买 ' + fmt(v) + ' 码';
     });
     sel(200);
     sheetConfirm = () => {
@@ -1350,11 +1334,11 @@ function openSheet(kind, mode){
       p.stack += amt;
       addEvent('rebuy', p.id, amt);
       renderAll();
-      toast('记好了：再买 ' + fmt(amt) + ' 码，共买入 ' + fmt(buyinOf(p.id)));
+      toast('已加买 ' + fmt(amt));
     };
   } else if (kind === 'take'){
-    $('sheet-title').textContent = '赢钱了？先取一部分走';
-    $('sheet-hint').textContent = '从你的筹码里取一部分换钱，人继续打 — 取走的算进你的盈亏。';
+    $('sheet-title').textContent = '取走筹码';
+    $('sheet-hint').textContent = '从当前筹码中取走，计入盈亏';
     body.innerHTML =
       '<div class="quick" style="grid-template-columns:repeat(4,1fr);">' + [100,200,300,500].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
       '<div class="field" style="margin-top:12px;"><label for="amt-custom">或自定金额</label>' +
@@ -1362,12 +1346,12 @@ function openSheet(kind, mode){
     let amt = 0;
     const sel = a => { amt = a;
       body.querySelectorAll('.chip-amt').forEach(x => x.classList.toggle('sel', +x.dataset.a === a));
-      $('sheet-ok').textContent = '取 ' + fmt(a) + ' 码，钱给我'; };
+      $('sheet-ok').textContent = '' + fmt(a) + ' 码'; };
     body.querySelectorAll('.chip-amt').forEach(x => x.addEventListener('click', () => sel(+x.dataset.a)));
     $('amt-custom').addEventListener('input', e => {
       const v = parseInt(e.target.value.replace(/\D/g,''),10) || 0;
       body.querySelectorAll('.chip-amt').forEach(x => x.classList.remove('sel'));
-      amt = v; if (v > 0) $('sheet-ok').textContent = '取 ' + fmt(v) + ' 码，钱给我';
+      amt = v; if (v > 0) $('sheet-ok').textContent = '取走 ' + fmt(v) + ' 码';
     });
     sel(200);
     sheetConfirm = () => {
@@ -1376,22 +1360,22 @@ function openSheet(kind, mode){
       p.stack -= amt;
       addEvent('take', p.id, amt);
       renderAll();
-      toast('取走 ' + fmt(amt) + ' 码 · 钱已给你');
+      toast('已取走 ' + fmt(amt));
     };
   } else if (kind === 'leave'){
     if (S.hand && !S.hand.done){
       doAct(S.meId, 'fold');
       if (S.hand && !S.hand.done){
         me().pendingLeave = true;
-        toast('已替你弃牌 — 这一手打完自动帮你结算');
+        toast('已自动弃牌 · 本手结束后结算');
         return;
       }
     }
-    $('sheet-title').textContent = '不玩了，结账';
-    $('sheet-hint').textContent = '手里的码就是你的最终码 — 盈亏自动进结算页。';
+    $('sheet-title').textContent = '离场结算';
+    $('sheet-hint').textContent = '以当前筹码结算';
     body.innerHTML =
-      '<div class="leave-preview" id="leave-preview">你手里还有 <span class="num">' + fmt(p.stack) + '</span> 码。' +
-      '盈亏 = 手里 ' + fmt(p.stack) + ' + 取走 ' + fmt(takeOf(p.id)) + ' − 买入 ' + fmt(buyinOf(p.id)) + ' = <span class="num">' +
+      '<div class="leave-preview" id="leave-preview">筹码 <span class="num">' + fmt(p.stack) + '</span>' +
+      ' · 取走 ' + fmt(takeOf(p.id)) + ' · 买入 ' + fmt(buyinOf(p.id)) + ' · 盈亏 <span class="num">' +
       (basePnlOf(p) >= 0 ? '+' : '') + fmt(basePnlOf(p)) + '</span> 元。</div>';
     $('sheet-ok').textContent = '确认结账';
     sheetConfirm = () => {
@@ -1399,13 +1383,13 @@ function openSheet(kind, mode){
       p.out = true;
       renderAll();
       const est = basePnlOf(p);
-      toast('结账完成 · ' + (est >= 0 ? '应收 ' : '应付 ') + fmt(Math.abs(est)) + ' 元 · 去结算页看转账清单');
+      toast('已结算 · ' + (est >= 0 ? '应收 ' : '应付 ') + fmt(Math.abs(est)) + ' 元');
       switchView('settle');
     };
   } else if (kind === 'confirm'){
     const pend = pendingEvents();
-    $('sheet-title').textContent = '有人记了新账，你核对一下';
-    $('sheet-hint').textContent = '核对没错就点确认，账才生效 — 防手滑，也防糊涂账。';
+    $('sheet-title').textContent = '待确认记录';
+    $('sheet-hint').textContent = '确认后生效';
     body.innerHTML = pend.map(e =>
       '<div class="confirm-row"><span class="what"><span class="who">' + esc(nameOf(e.pid)) + '</span> · ' +
       e.type + ' ' + fmt(e.chips) + ' 码 · ' + e.ts + '</span>' +
@@ -1495,13 +1479,7 @@ function requireNick(){
 function enterRoom(state){
   S = state;
   switchView('table');
-  $('guide-buyin').textContent = fmt(S.room.buyinPer);
-  $('guide-wrap').hidden = (function(){ try{ return localStorage.getItem('mazhuoGuide') === 'seen'; }catch(e){ return false; } })();
 }
-$('guide-close').addEventListener('click', () => {
-  $('guide-wrap').hidden = true;
-  try{ localStorage.setItem('mazhuoGuide','seen'); }catch(e){}
-});
 $('btn-create-score').addEventListener('click', () => { const nick = requireNick(); if (!nick) return; openSheet('setup','score'); });
 $('btn-create-online').addEventListener('click', () => { const nick = requireNick(); if (!nick) return; openSheet('setup','online'); });
 $('btn-join').addEventListener('click', () => {
@@ -1512,14 +1490,14 @@ $('btn-join').addEventListener('click', () => {
     err.hidden = true;
     const st = demoState(nick);
     enterRoom(st);
-    toast('已入座 · 每人 ' + fmt(st.room.buyinPer) + ' 码，房主点「发牌」开始');
+    toast('已入座 · 买入 ' + fmt(st.room.buyinPer));
   } else {
-    err.textContent = '房间 ' + (code || '····') + ' 没人开 — 跟房主核对一下 4 位码';
+    err.textContent = '' + (code || '····') + ' 不存在，请核对';
     err.hidden = false;
   }
 });
 $('code').addEventListener('input', () => { $('code-err').hidden = true; });
-$('btn-demo').addEventListener('click', () => { enterRoom(demoState('阿哲')); toast('演示桌 · 对手是模拟的，你来阿哲的座'); });
+$('btn-demo').addEventListener('click', () => { enterRoom(demoState('阿哲')); toast('演示模式 · 对手为模拟'); });
 
 /* ── 牌桌操作 ── */
 $('btn-exit').addEventListener('click', () => openSheet('exit'));
