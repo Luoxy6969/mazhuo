@@ -282,8 +282,7 @@ function applyAction(r, pid, action){
   let err = null;
   switch (action.type){
     case 'start_hand':
-      if (!isHost) err = '仅房主可发牌';
-      else if (r.hand) err = '本手进行中';
+      if (r.hand) err = '本手进行中';
       else err = startHand(r);
       break;
     case 'act':
@@ -439,7 +438,8 @@ const server = http.createServer(async (req, res) => {
     if (op === 'act'){
       const err = applyAction(r, pid, body.action || {});
       broadcast(r);
-      json(res, err ? 400 : 200, err ? { error: err } : { ok: true, seq: r.seq });
+      const snap = snapshot(r, pid);
+      json(res, err ? 400 : 200, err ? { error: err, state: snap } : { ok: true, seq: r.seq, state: snap });
       return;
     }
   }
