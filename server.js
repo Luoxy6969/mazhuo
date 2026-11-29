@@ -55,7 +55,7 @@ function evalScore(cs){
   return sc;
 }
 function best5(cs){
-  if (cs.length === 5) return { score: evalScore(cs) };
+  if (cs.length === 5) { const sc = evalScore(cs); return { score: sc, name: HAND_NAME(sc) }; }
   let best = -1;
   for (let a = 0; a < 3; a++) for (let b = a+1; b < 4; b++) for (let c = b+1; c < 5; c++)
   for (let d = c+1; d < 6; d++) for (let e = d+1; e < 7; e++){
@@ -63,7 +63,7 @@ function best5(cs){
     const sc = evalScore(five);
     if (sc > best) best = sc;
   }
-  return { score: best };
+  return { score: best, name: HAND_NAME(best) };
 }
 const HAND_NAME = sc => HAND_NAMES[Math.floor(sc / 759375)];
 
@@ -377,6 +377,14 @@ function readBody(req){
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const m = u.pathname.match(/^\/api\/rooms\/(\d{4})\/(join|state|stream|act)$/);
+  if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')){
+    try {
+      const html = fs.readFileSync(path.join(__dirname, 'index.html'));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(html);
+    } catch(e){ res.writeHead(404); res.end('index.html 缺失'); }
+    return;
+  }
   if (req.method === 'OPTIONS'){ json(res, 204, {}); return; }
   if (req.method === 'POST' && u.pathname === '/api/rooms'){
     const b = await readBody(req);
