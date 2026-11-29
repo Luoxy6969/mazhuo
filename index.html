@@ -667,6 +667,7 @@ function playerAt(i){ const ids = S.hand.order; return playerOf(ids[(i + ids.len
 function idxOf(id){ return S.hand.order.indexOf(id); }
 
 function startHand(){
+  if (S && S.net){ netSend({ type: 'start_hand' }); return; }
   const order = seatOrder();
   if (order.length < 2){ toast('至少要 2 人在座才能开局'); return; }
   S.handNo++;
@@ -728,6 +729,7 @@ function advanceToActor(){
   S.hand.actor = idx;
 }
 function doAct(id, move, to){
+  if (S && S.net){ netSend({ type: 'act', move, to: to || 0 }); return; }
   const h = S.hand, p = playerOf(id);
   const lg = legalFor(p);
   if (move === 'fold'){
@@ -1024,6 +1026,9 @@ function renderTable(){
     : '<div class="feed-row"><span class="meta">暂无动作</span></div>';
   renderConfirmBadge();
   renderTurnZone();
+  if (S.net && S.pendingAward && S.pendingAward.length && $('overlay').hidden && NET.awardKey !== S.seq){
+    NET.awardKey = S.seq; openSheet('award');
+  }
 }
 function renderTurnZone(){
   const z = $('turn-zone');
@@ -1217,9 +1222,7 @@ function openSheet(kind, mode){
       '<div class="quick" id="setup-bu" style="grid-template-columns:repeat(4,1fr);">' + [100,200,500,1000].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
       '<input id="setup-bu-custom" inputmode="numeric" placeholder="或自定金额" maxlength="5" style="margin-top:10px;width:100%;min-height:44px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--fg);font:inherit;font-size:15px;">' +
       '</div>' +
-      '<div class="field" style="margin-top:14px;"><label>盲注档</label>' +
-      '<div class="quick" id="setup-blind" style="grid-template-columns:repeat(3,1fr);">' + [['0.5/1',1,2],['1/2',1,2],['2/5',2,5],['5/10',5,10]].map(b => '<button type="button" class="chip-amt" data-b="' + b[0] + '" data-sb="' + b[1] + '" data-bb="' + b[2] + '">' + b[0] + '</button>').join('') + '</div></div>';
-    let bu = 200, sb = 2, bb = 5;
+    let bu = 200;
     const updOk = () => { $('sheet-ok').textContent = '开局 · 每人 ' + fmt(bu) + ' 码'; };
     const selBu = a => { bu = a; body.querySelectorAll('#setup-bu .chip-amt').forEach(x => x.classList.toggle('sel', +x.dataset.a === a)); updOk(); };
     body.querySelectorAll('#setup-bu .chip-amt').forEach(x => x.addEventListener('click', () => { $('setup-bu-custom').value = ''; selBu(+x.dataset.a); }));
@@ -1228,18 +1231,23 @@ function openSheet(kind, mode){
       body.querySelectorAll('#setup-bu .chip-amt').forEach(x => x.classList.remove('sel'));
       if (v > 0){ bu = v; updOk(); }
     });
-    body.querySelectorAll('#setup-blind .chip-amt').forEach(x => x.addEventListener('click', () => {
-      sb = +x.dataset.sb; bb = +x.dataset.bb;
-      body.querySelectorAll('#setup-blind .chip-amt').forEach(y => y.classList.toggle('sel', y === x));
-    }));
     selBu(200);
-    body.querySelectorAll('#setup-blind .chip-amt').forEach(y => y.classList.toggle('sel', y.dataset.b === '2/5'));
     updOk();
-    sheetConfirm = () => {
-      const code = String(Math.floor(1000 + Math.random() * 9000));
+    sheetConfirm = async () => {
       const nick = $('nick').value.trim();
+      if (NET.avail){
+        const r = await fetch(NET.api + '/api/rooms', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: nick, mode: setupMode, buyinPer: bu }) }).then(x => x.json());
+        if (r.code){
+          location.href = location.origin + location.pathname + '?room=' + r.code +
+            '&pid=' + r.playerId + '&token=' + r.token + (NET.api ? '&api=' + NET.api : '');
+        } else toast(r.error || '创建失败');
+        return;
+      }
+      const code = String(Math.floor(1000 + Math.random() * 9000));
       enterRoom({
-        room:{ code, mode:setupMode, sb, bb, buyinPer:bu, diffRule:'winner', demo:false },
+        room:{ code, mode:setupMode, sb:2, bb:5, buyinPer:bu, diffRule:'winner', demo:false },
         meId:1, seq:2, handNo:0, hand:null, button:1, payments:[], feed:[],
         players:[ mkPlayer({id:1, name:nick, suit:SUIT_CYCLE[0], stack:bu, buyin:bu}) ],
         events:[ E({ ts: nowHM(), type:'buyin', pid:1, chips:bu }) ]
@@ -1271,7 +1279,11 @@ function openSheet(kind, mode){
     upd(minTo);
     sheetConfirm = () => { doAct(S.meId, 'raise', +$('raise-range').value); };
   } else if (kind === 'award'){
-    const st = awardState, pot = st.pots[st.idx];
+    const st = S.net
+      ? { pots: S.pendingAward || [], idx: 0, sel: [], net: true }
+      : awardState;
+    if (!st.pots.length){ toast('无可判定的池'); return; }
+    const pot = st.pots[st.idx];
     $('sheet-title').textContent = (st.pots.length > 1 ? (st.idx === 0 ? '主池' : '边池 ' + st.idx) + ' · ' : '') + '这 ' + fmt(pot.amt) + ' 码给谁？';
     $('sheet-hint').textContent = '点选赢家，可多选平分';
     body.innerHTML = '<div class="grid-2" id="win-grid" style="display:grid;">' +
@@ -1286,6 +1298,7 @@ function openSheet(kind, mode){
     }));
     $('sheet-ok').textContent = '—';
     sheetConfirm = () => {
+      if (st.net){ netSend({ type: 'award', sel: st.sel.slice() }); return; }
       if (!st.sel.length){ toast('先点赢家'); return false; }
       confirmAward();
     };
@@ -1331,6 +1344,7 @@ function openSheet(kind, mode){
     sel(200);
     sheetConfirm = () => {
       if (amt <= 0){ toast('先选或填一个码数'); return false; }
+      if (S.net){ netSend({ type: 'rebuy', chips: amt }); return; }
       p.stack += amt;
       addEvent('rebuy', p.id, amt);
       renderAll();
@@ -1357,6 +1371,7 @@ function openSheet(kind, mode){
     sheetConfirm = () => {
       if (amt <= 0){ toast('先选或填一个码数'); return false; }
       if (amt > p.stack){ toast('你手里只有 ' + fmt(p.stack) + ' 码'); return false; }
+      if (S.net){ netSend({ type: 'take', chips: amt }); return; }
       p.stack -= amt;
       addEvent('take', p.id, amt);
       renderAll();
@@ -1379,6 +1394,7 @@ function openSheet(kind, mode){
       (basePnlOf(p) >= 0 ? '+' : '') + fmt(basePnlOf(p)) + '</span> 元。</div>';
     $('sheet-ok').textContent = '确认结账';
     sheetConfirm = () => {
+      if (S.net){ netSend({ type: 'cashout' }); switchView('settle'); return; }
       addEvent('cashout', p.id, p.stack);
       p.out = true;
       renderAll();
@@ -1469,6 +1485,40 @@ function switchView(v){
   if (v === 'me') renderMe();
 }
 
+/* ── 联网层：后端就绪时（页面由 server.js 托管或指定 api）启用 ── */
+const QP = new URLSearchParams(location.search);
+const NET = {
+  avail: QP.has('api') || location.port === '8788' || !!localStorage.getItem('mazhuoApi'),
+  api: QP.get('api') || (location.port === '8788' ? '' : (localStorage.getItem('mazhuoApi') || '')),
+  code: QP.get('room') || '', pid: +QP.get('pid') || 0, token: QP.get('token') || '',
+  es: null, awardKey: 0
+};
+function applyState(s){
+  if (!s || !s.players) return;
+  S = { room: { code: s.code, mode: s.mode, sb: s.sb, bb: s.bb, buyinPer: s.buyinPer,
+      diffRule: s.diffRule || 'winner', demo: false, greeting: '盲注 ' + s.sb + '/' + s.bb },
+    meId: NET.pid, players: s.players, hand: s.hand, handNo: s.handNo, button: s.button,
+    feed: s.feed || [], events: s.events || [], payments: s.payments || [],
+    lastWinners: s.lastWinners || null, pendingAward: s.pendingAward || null,
+    seq: s.seq, net: true, transfers: [], lastDiff: 0 };
+  if (currentView !== 'table') switchView('table'); else renderTable();
+}
+async function netConnect(){
+  const s = await fetch(NET.api + '/api/rooms/' + NET.code + '/state?pid=' + NET.pid + '&token=' + NET.token).then(r => r.json());
+  if (s.error){ toast(s.error); return; }
+  applyState(s);
+  NET.es = new EventSource(NET.api + '/api/rooms/' + NET.code + '/stream?pid=' + NET.pid + '&token=' + NET.token);
+  NET.es.onmessage = e => applyState(JSON.parse(e.data));
+  NET.es.onerror = () => toast('与服务器断开，请刷新重连');
+}
+async function netSend(action){
+  const r = await fetch(NET.api + '/api/rooms/' + NET.code + '/act', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pid: NET.pid, token: NET.token, action }) }).then(r => r.json());
+  if (r.error) toast(r.error);
+  return !r.error;
+}
+
 /* ── 进门流程 ── */
 function requireNick(){
   const v = $('nick').value.trim();
@@ -1482,10 +1532,19 @@ function enterRoom(state){
 }
 $('btn-create-score').addEventListener('click', () => { const nick = requireNick(); if (!nick) return; openSheet('setup','score'); });
 $('btn-create-online').addEventListener('click', () => { const nick = requireNick(); if (!nick) return; openSheet('setup','online'); });
-$('btn-join').addEventListener('click', () => {
+$('btn-join').addEventListener('click', async () => {
   const nick = requireNick(); if (!nick) return;
   const code = $('code').value.trim();
   const err = $('code-err');
+  if (NET.avail && /^\d{4}$/.test(code)){
+    const r = await fetch(NET.api + '/api/rooms/' + code + '/join', { method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nick }) }).then(x => x.json());
+    if (r.playerId){
+      location.href = location.origin + location.pathname + '?room=' + code +
+        '&pid=' + r.playerId + '&token=' + r.token + (NET.api ? '&api=' + NET.api : '');
+    } else { err.textContent = r.error || '加入失败'; err.hidden = false; }
+    return;
+  }
   if (code === '7342'){
     err.hidden = true;
     const st = demoState(nick);
@@ -1525,6 +1584,9 @@ $('tab-me').addEventListener('click', () => switchView('me'));
 
 /* 初始 */
 switchView('entry');
+if (NET.avail && NET.code && NET.pid && NET.token){
+  netConnect().then(ok => { if (ok !== false) toast('已连接房间 ' + NET.code); });
+}
 </script>
 </body>
 </html>
