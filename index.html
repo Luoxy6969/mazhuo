@@ -625,7 +625,7 @@ function E(o){ return Object.assign({ ts:'', type:'', chips:0, confirmedBy:'自�
 const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
 
 function demoState(nick){
-  return {
+      return {
     room:{ code:'7342', mode:'online', sb:2, bb:5, buyinPer:500, diffRule:'winner', demo:true },
     meId:1, seq:5, handNo:0, hand:null, button:3, payments:[], feed:[],
     players:[
@@ -1221,7 +1221,7 @@ function openSheet(kind, mode){
       '<div class="field"><label>每人买多少码进场</label>' +
       '<div class="quick" id="setup-bu" style="grid-template-columns:repeat(4,1fr);">' + [100,200,500,1000].map(a => '<button type="button" class="chip-amt" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
       '<input id="setup-bu-custom" inputmode="numeric" placeholder="或自定金额" maxlength="5" style="margin-top:10px;width:100%;min-height:44px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--fg);font:inherit;font-size:15px;">' +
-      '</div>' +
+      '</div>';
     let bu = 200;
     const updOk = () => { $('sheet-ok').textContent = '开局 · 每人 ' + fmt(bu) + ' 码'; };
     const selBu = a => { bu = a; body.querySelectorAll('#setup-bu .chip-amt').forEach(x => x.classList.toggle('sel', +x.dataset.a === a)); updOk(); };
