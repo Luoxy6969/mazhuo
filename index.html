@@ -1510,11 +1510,16 @@ async function netConnect(){
   NET.es = new EventSource(NET.api + '/api/rooms/' + NET.code + '/stream?pid=' + NET.pid + '&token=' + NET.token);
   NET.es.onmessage = e => applyState(JSON.parse(e.data));
   NET.es.onerror = () => toast('与服务器断开，请刷新重连');
+  if (!NET.poll) NET.poll = setInterval(async () => {
+    const s = await fetch(NET.api + '/api/rooms/' + NET.code + '/state?pid=' + NET.pid + '&token=' + NET.token).then(x => x.json()).catch(() => null);
+    if (s && s.players) applyState(s);
+  }, 5000);
 }
 async function netSend(action){
   const r = await fetch(NET.api + '/api/rooms/' + NET.code + '/act', { method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pid: NET.pid, token: NET.token, action }) }).then(r => r.json());
+  if (r.state) applyState(r.state);
   if (r.error) toast(r.error);
   return !r.error;
 }
